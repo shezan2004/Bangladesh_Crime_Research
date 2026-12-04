@@ -1,0 +1,27 @@
+{
+    "id": "9DA43BD0",
+    "path": "E:/Ten Semester/IDS/Bangladesh_Crime_Research_Working/06_xgboost.R",
+    "project_path": "06_xgboost.R",
+    "type": "r_source",
+    "hash": "0",
+    "contents": "",
+    "dirty": false,
+    "created": 1792432484368.0,
+    "source_on_save": false,
+    "relative_order": 6,
+    "properties": {
+        "tempName": "Untitled1",
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "387,0",
+        "scrollLine": "0"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1796109463,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1796109463546,
+    "read_only": false,
+    "read_only_alternatives": []
+}

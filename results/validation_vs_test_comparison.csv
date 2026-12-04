@@ -1,0 +1,5 @@
+"Model","Validation_MAE","Validation_RMSE","Test_MAE","Test_RMSE"
+"Seasonal Naive",158.41,296.84,142.42157,254.5387
+"Random Forest",96.84,197.41,98.21714,172.3215
+"XGBoost",91.23,179.43,107.04657,183.7962
+"SARIMA",104.02,205.34,97.4922,156.6199

@@ -1,0 +1,6 @@
+"unit","Best_MAE_Model","Best_MAE","Closest_Trend_Model","Trend_Capture","Trend_Gap"
+"Barishal Range","Seasonal_Naive",92,"XGBoost",74.3676753511225,20.7841535295755
+"Chittagong Range","Seasonal_Naive",282.166666666667,"Random_Forest",47.3388618167342,102.55380510204
+"Dhaka Range","SARIMA",444.209842869222,"SARIMA",72.0718563385912,69.8123796839044
+"Khulna Range","SARIMA",194.530715927418,"XGBoost",52.9253350873854,71.2575927734377
+"Mymensingh Range","Seasonal_Naive",72.1666666666667,"Seasonal_Naive",64.7447183098591,22.8857142857143
