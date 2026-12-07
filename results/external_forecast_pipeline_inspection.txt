@@ -1,0 +1,2245 @@
+
+================================================
+FILE: 00_config.R
+================================================
+   1 | 
+   2 | # ==========================================
+   3 | # BANGLADESH CRIME FORECASTING PROJECT
+   4 | # CENTRAL CONFIGURATION
+   5 | # ==========================================
+   6 | 
+   7 | # Master random seed
+   8 | MASTER_SEED <- 123L
+   9 | 
+  10 | # Project information
+  11 | PROJECT_NAME <- "Bangladesh Crime Forecasting"
+  12 | PROJECT_SEED <- MASTER_SEED
+  13 | 
+  14 | # Record R version
+  15 | R_VERSION <- R.version.string
+  16 | 
+  17 | # Reproducibility information
+  18 | cat("Project:", PROJECT_NAME, "\n")
+  19 | cat("Master Seed:", MASTER_SEED, "\n")
+  20 | cat("R Version:", R_VERSION, "\n")
+  21 | 
+  22 | cat("Configuration Loaded Successfully!\n")
+
+================================================
+FILE: 03_feature_engineering.R
+================================================
+   1 | 
+   2 | # =========================================
+   3 | # PART 4 - STEP 1.1
+   4 | # FEATURE ENGINEERING: DATA PREPARATION
+   5 | # =========================================
+   6 | 
+   7 | # 1. Load cleaned dataset
+   8 | crime_ml <- read.csv("crime_data_cleaned.csv")
+   9 | 
+  10 | # 2. Convert date column
+  11 | crime_ml$date <- as.Date(crime_ml$date)
+  12 | 
+  13 | # 3. Sort records by unit and date
+  14 | crime_ml <- crime_ml[
+  15 |   order(crime_ml$unit, crime_ml$date),
+  16 | ]
+  17 | 
+  18 | # =========================================
+  19 | # VERIFY INPUT DATASET
+  20 | # =========================================
+  21 | 
+  22 | expected_dates <- seq(
+  23 |   as.Date("2019-01-01"),
+  24 |   as.Date("2026-06-01"),
+  25 |   by = "month"
+  26 | )
+  27 | 
+  28 | stopifnot(
+  29 |   nrow(crime_ml) == 1530,
+  30 |   ncol(crime_ml) == 19,
+  31 |   length(unique(crime_ml$unit)) == 17,
+  32 |   sum(is.na(crime_ml)) == 0,
+  33 |   !anyDuplicated(crime_ml[, c("unit", "date")]),
+  34 |   all(table(crime_ml$unit) == 90),
+  35 |   all(table(crime_ml$date) == 17),
+  36 |   identical(
+  37 |     sort(unique(crime_ml$date)),
+  38 |     expected_dates
+  39 |   )
+  40 | )
+  41 | 
+  42 | cat("Feature Engineering Input Verification: PASSED\n")
+  43 | 
+  44 | 
+  45 | # 4. Check dimensions
+  46 | dim(crime_ml)
+  47 | 
+  48 | # 5. Check first 10 rows
+  49 | head(
+  50 |   crime_ml[, c(
+  51 |     "unit", "date", "total_cases"
+  52 |   )],
+  53 |   10
+  54 | )
+  55 | 
+  56 | # 6. Check unique police units
+  57 | length(unique(crime_ml$unit))
+  58 | 
+  59 | # 7. Check missing values
+  60 | sum(is.na(crime_ml))
+  61 | 
+  62 | 
+  63 | # =========================================
+  64 | # PART 4 - STEP 1.2
+  65 | # CREATE LAG FEATURES
+  66 | # =========================================
+  67 | 
+  68 | # 1. Load dplyr
+  69 | library(dplyr)
+  70 | 
+  71 | # 2. Create lag features for each police unit
+  72 | crime_ml <- crime_ml %>%
+  73 |   group_by(unit) %>%
+  74 |   arrange(date, .by_group = TRUE) %>%
+  75 |   mutate(
+  76 |     lag_1 = lag(total_cases, 1),
+  77 |     lag_3 = lag(total_cases, 3),
+  78 |     lag_12 = lag(total_cases, 12)
+  79 |   ) %>%
+  80 |   ungroup()
+  81 | 
+  82 | # 3. Check first 15 rows for Barishal Range
+  83 | crime_ml %>%
+  84 |   filter(unit == "Barishal Range") %>%
+  85 |   select(
+  86 |     date,
+  87 |     total_cases,
+  88 |     lag_1,
+  89 |     lag_3,
+  90 |     lag_12
+  91 |   ) %>%
+  92 |   head(15)
+  93 | 
+  94 | # 4. Count missing values in lag features
+  95 | colSums(
+  96 |   is.na(
+  97 |     crime_ml[, c(
+  98 |       "lag_1",
+  99 |       "lag_3",
+ 100 |       "lag_12"
+ 101 |     )]
+ 102 |   )
+ 103 | )
+ 104 | 
+ 105 | 
+ 106 | # =========================================
+ 107 | # PART 4 - STEP 1.3
+ 108 | # ROLLING MEAN FEATURE ENGINEERING
+ 109 | # =========================================
+ 110 | 
+ 111 | library(dplyr)
+ 112 | 
+ 113 | # 1. Install slider package (only once)
+ 114 | 
+ 115 | # 2. Load slider package
+ 116 | library(slider)
+ 117 | 
+ 118 | # 3. Create rolling averages per police unit
+ 119 | crime_ml <- crime_ml %>%
+ 120 |   group_by(unit) %>%
+ 121 |   arrange(date, .by_group = TRUE) %>%
+ 122 |   mutate(
+ 123 |     rolling_mean_3 = slide_dbl(
+ 124 |       lag_1,
+ 125 |       mean,
+ 126 |       .before = 2,
+ 127 |       .complete = TRUE
+ 128 |     ),
+ 129 |     
+ 130 |     rolling_mean_6 = slide_dbl(
+ 131 |       lag_1,
+ 132 |       mean,
+ 133 |       .before = 5,
+ 134 |       .complete = TRUE
+ 135 |     )
+ 136 |   ) %>%
+ 137 |   ungroup()
+ 138 | 
+ 139 | # 4. View Barishal Range results
+ 140 | crime_ml %>%
+ 141 |   filter(unit == "Barishal Range") %>%
+ 142 |   select(
+ 143 |     date,
+ 144 |     total_cases,
+ 145 |     lag_1,
+ 146 |     lag_3,
+ 147 |     rolling_mean_3,
+ 148 |     rolling_mean_6
+ 149 |   ) %>%
+ 150 |   head(15)
+ 151 | 
+ 152 | # 5. Check missing values
+ 153 | colSums(
+ 154 |   is.na(
+ 155 |     crime_ml[, c(
+ 156 |       "rolling_mean_3",
+ 157 |       "rolling_mean_6"
+ 158 |     )]
+ 159 |   )
+ 160 | )
+ 161 | 
+ 162 | 
+ 163 | 
+ 164 | # =========================================
+ 165 | # PART 4 - STEP 1.4
+ 166 | # FINAL ML DATASET PREPARATION
+ 167 | # =========================================
+ 168 | 
+ 169 | library(dplyr)
+ 170 | 
+ 171 | # 1. Select target and historical features
+ 172 | ml_data <- crime_ml %>%
+ 173 |   select(
+ 174 |     date,
+ 175 |     year,
+ 176 |     month_number,
+ 177 |     unit,
+ 178 |     total_cases,
+ 179 |     lag_1,
+ 180 |     lag_3,
+ 181 |     lag_12,
+ 182 |     rolling_mean_3,
+ 183 |     rolling_mean_6
+ 184 |   )
+ 185 | 
+ 186 | # 2. Count missing feature values
+ 187 | colSums(is.na(ml_data))
+ 188 | 
+ 189 | # 3. Remove rows without full lag history
+ 190 | ml_data <- ml_data %>%
+ 191 |   filter(
+ 192 |     complete.cases(.)
+ 193 |   )
+ 194 | 
+ 195 | # 4. Check final dimensions
+ 196 | dim(ml_data)
+ 197 | 
+ 198 | # 5. Verify missing values
+ 199 | sum(is.na(ml_data))
+ 200 | 
+ 201 | # 6. Check date range
+ 202 | range(ml_data$date)
+ 203 | 
+ 204 | # 7. Check records per police unit
+ 205 | table(ml_data$unit)
+ 206 | 
+ 207 | 
+ 208 | # Save feature-engineered dataset
+ 209 | write.csv(
+ 210 |   ml_data,
+ 211 |   "crime_ml_features.csv",
+ 212 |   row.names = FALSE
+ 213 | )
+ 214 | 
+ 215 | # Check saved file
+ 216 | file.exists("crime_ml_features.csv")
+ 217 | 
+ 218 | 
+
+================================================
+FILE: 04_train_test_split.R
+================================================
+   1 | 
+   2 | # =========================================
+   3 | # PART 5 - STEP 1
+   4 | # TIME-BASED DATA SPLITTING
+   5 | # =========================================
+   6 | 
+   7 | # 1. Load feature-engineered dataset
+   8 | ml_data <- read.csv("crime_ml_features.csv")
+   9 | 
+  10 | # 2. Convert date column
+  11 | ml_data$date <- as.Date(ml_data$date)
+  12 | 
+  13 | # 3. Sort chronologically
+  14 | ml_data <- ml_data[
+  15 |   order(ml_data$date, ml_data$unit),
+  16 | ]
+  17 | 
+  18 | # 4. Create training dataset
+  19 | train_data <- subset(
+  20 |   ml_data,
+  21 |   date >= as.Date("2020-01-01") &
+  22 |     date <= as.Date("2023-12-01")
+  23 | )
+  24 | 
+  25 | # 5. Create validation dataset
+  26 | validation_data <- subset(
+  27 |   ml_data,
+  28 |   date >= as.Date("2024-01-01") &
+  29 |     date <= as.Date("2024-12-01")
+  30 | )
+  31 | 
+  32 | # 6. Create testing dataset
+  33 | test_data <- subset(
+  34 |   ml_data,
+  35 |   date >= as.Date("2025-01-01") &
+  36 |     date <= as.Date("2026-06-01")
+  37 | )
+  38 | 
+  39 | # 7. Check dataset dimensions
+  40 | dim(train_data)
+  41 | dim(validation_data)
+  42 | dim(test_data)
+  43 | 
+  44 | # 8. Check time ranges
+  45 | range(train_data$date)
+  46 | range(validation_data$date)
+  47 | range(test_data$date)
+  48 | 
+  49 | # 9. Verify total observations
+  50 | nrow(train_data) +
+  51 |   nrow(validation_data) +
+  52 |   nrow(test_data)
+  53 | 
+  54 | 
+  55 | # =========================================
+  56 | # PART 5 - STEP 2
+  57 | # FEATURE AND TARGET SELECTION
+  58 | # =========================================
+  59 | 
+  60 | # 1. Define predictor columns
+  61 | feature_columns <- c(
+  62 |   "unit",
+  63 |   "year",
+  64 |   "month_number",
+  65 |   "lag_1",
+  66 |   "lag_3",
+  67 |   "lag_12",
+  68 |   "rolling_mean_3",
+  69 |   "rolling_mean_6"
+  70 | )
+  71 | 
+  72 | # 2. Define target column
+  73 | target_column <- "total_cases"
+  74 | 
+  75 | # 3. Select training features
+  76 | X_train <- train_data[, feature_columns]
+  77 | y_train <- train_data[[target_column]]
+  78 | 
+  79 | # 4. Select validation features
+  80 | X_validation <- validation_data[, feature_columns]
+  81 | y_validation <- validation_data[[target_column]]
+  82 | 
+  83 | # 5. Select testing features
+  84 | X_test <- test_data[, feature_columns]
+  85 | y_test <- test_data[[target_column]]
+  86 | 
+  87 | # 6. Check dimensions
+  88 | dim(X_train)
+  89 | dim(X_validation)
+  90 | dim(X_test)
+  91 | 
+  92 | # 7. Check target lengths
+  93 | length(y_train)
+  94 | length(y_validation)
+  95 | length(y_test)
+  96 | 
+  97 | # 8. View first few training features
+  98 | head(X_train)
+  99 | 
+ 100 | # 9. View first few target values
+ 101 | head(y_train)
+ 102 | 
+ 103 | 
+ 104 | # =========================================
+ 105 | # PART 5 - STEP 3
+ 106 | # SEASONAL NAIVE BASELINE MODEL
+ 107 | # =========================================
+ 108 | 
+ 109 | # 1. Predictions for validation data
+ 110 | validation_pred <- validation_data$lag_12
+ 111 | 
+ 112 | # 2. Actual values
+ 113 | validation_actual <- validation_data$total_cases
+ 114 | 
+ 115 | # 3. Calculate errors
+ 116 | validation_error <- (
+ 117 |   validation_actual - validation_pred
+ 118 | )
+ 119 | 
+ 120 | # 4. Mean Absolute Error
+ 121 | baseline_mae <- mean(
+ 122 |   abs(validation_error)
+ 123 | )
+ 124 | 
+ 125 | # 5. Root Mean Squared Error
+ 126 | baseline_rmse <- sqrt(
+ 127 |   mean(validation_error^2)
+ 128 | )
+ 129 | 
+ 130 | # 6. Print results
+ 131 | cat("Baseline Validation MAE:",
+ 132 |     round(baseline_mae, 2), "\n")
+ 133 | 
+ 134 | cat("Baseline Validation RMSE:",
+ 135 |     round(baseline_rmse, 2), "\n")
+ 136 | 
+ 137 | # =========================================
+ 138 | # STEP 4 - FINAL SPLIT VERIFICATION
+ 139 | # =========================================
+ 140 | 
+ 141 | # Verify row counts
+ 142 | stopifnot(
+ 143 |   nrow(train_data) == 816,
+ 144 |   nrow(validation_data) == 204,
+ 145 |   nrow(test_data) == 306,
+ 146 |   nrow(ml_data) == 1326
+ 147 | )
+ 148 | 
+ 149 | # Verify date ranges
+ 150 | stopifnot(
+ 151 |   all(range(train_data$date) ==
+ 152 |         as.Date(c("2020-01-01", "2023-12-01"))),
+ 153 |   
+ 154 |   all(range(validation_data$date) ==
+ 155 |         as.Date(c("2024-01-01", "2024-12-01"))),
+ 156 |   
+ 157 |   all(range(test_data$date) ==
+ 158 |         as.Date(c("2025-01-01", "2026-06-01")))
+ 159 | )
+ 160 | 
+ 161 | # Verify chronological separation
+ 162 | stopifnot(
+ 163 |   max(train_data$date) < min(validation_data$date),
+ 164 |   max(validation_data$date) < min(test_data$date)
+ 165 | )
+ 166 | 
+ 167 | # Verify police unit distribution
+ 168 | stopifnot(
+ 169 |   all(table(train_data$unit) == 48),
+ 170 |   all(table(validation_data$unit) == 12),
+ 171 |   all(table(test_data$unit) == 18)
+ 172 | )
+ 173 | 
+ 174 | # Verify missing values
+ 175 | stopifnot(
+ 176 |   sum(is.na(X_train)) == 0,
+ 177 |   sum(is.na(X_validation)) == 0,
+ 178 |   sum(is.na(X_test)) == 0,
+ 179 |   sum(is.na(y_train)) == 0,
+ 180 |   sum(is.na(y_validation)) == 0,
+ 181 |   sum(is.na(y_test)) == 0
+ 182 | )
+ 183 | 
+ 184 | # Verify baseline predictions
+ 185 | stopifnot(
+ 186 |   length(validation_pred) == 204,
+ 187 |   all(is.finite(validation_pred))
+ 188 | )
+ 189 | 
+ 190 | cat("\nTRAIN / VALIDATION / TEST SPLIT: PASSED\n")
+ 191 | cat("Training:", nrow(train_data), "\n")
+ 192 | cat("Validation:", nrow(validation_data), "\n")
+ 193 | cat("Testing:", nrow(test_data), "\n")
+ 194 | cat("Total:", nrow(train_data) +
+ 195 |       nrow(validation_data) +
+ 196 |       nrow(test_data), "\n")
+ 197 | 
+
+================================================
+FILE: 05_random_forest.R
+================================================
+   1 | 
+   2 | # =========================================
+   3 | # PART 5 - STEP 4.1
+   4 | # RANDOM FOREST MODEL PREPARATION
+   5 | # =========================================
+   6 | 
+   7 | # Install only once
+   8 | 
+   9 | # Load library
+  10 | library(ranger)
+  11 | # Load central configuration
+  12 | source("00_config.R")
+  13 | 
+  14 | 
+  15 | 
+  16 | # =========================================
+  17 | # PART 5 - STEP 4.2
+  18 | # LOAD DATA FOR RANDOM FOREST
+  19 | # =========================================
+  20 | 
+  21 | # 1. Load feature-engineered dataset
+  22 | ml_data <- read.csv("crime_ml_features.csv")
+  23 | 
+  24 | # 2. Convert date
+  25 | ml_data$date <- as.Date(ml_data$date)
+  26 | 
+  27 | # 3. Create training dataset
+  28 | train_data <- subset(
+  29 |   ml_data,
+  30 |   date >= as.Date("2020-01-01") &
+  31 |     date <= as.Date("2023-12-01")
+  32 | )
+  33 | 
+  34 | # 4. Create validation dataset
+  35 | validation_data <- subset(
+  36 |   ml_data,
+  37 |   date >= as.Date("2024-01-01") &
+  38 |     date <= as.Date("2024-12-01")
+  39 | )
+  40 | 
+  41 | # 5. Define model predictors
+  42 | model_features <- c(
+  43 |   "unit",
+  44 |   "year",
+  45 |   "month_number",
+  46 |   "lag_1",
+  47 |   "lag_3",
+  48 |   "lag_12",
+  49 |   "rolling_mean_3",
+  50 |   "rolling_mean_6"
+  51 | )
+  52 | 
+  53 | # 6. Select predictors and target
+  54 | train_rf <- train_data[
+  55 |   , c(model_features, "total_cases")
+  56 | ]
+  57 | 
+  58 | validation_rf <- validation_data[
+  59 |   , c(model_features, "total_cases")
+  60 | ]
+  61 | 
+  62 | # 7. Encode police unit as categorical
+  63 | train_rf$unit <- factor(train_rf$unit)
+  64 | 
+  65 | validation_rf$unit <- factor(
+  66 |   validation_rf$unit,
+  67 |   levels = levels(train_rf$unit)
+  68 | )
+  69 | 
+  70 | # =========================================
+  71 | # RANDOM FOREST DATA VERIFICATION
+  72 | # =========================================
+  73 | 
+  74 | stopifnot(
+  75 |   nrow(train_rf) == 816,
+  76 |   nrow(validation_rf) == 204,
+  77 |   
+  78 |   ncol(train_rf) == 9,
+  79 |   ncol(validation_rf) == 9,
+  80 |   
+  81 |   length(unique(train_rf$unit)) == 17,
+  82 |   length(unique(validation_rf$unit)) == 17,
+  83 |   
+  84 |   sum(is.na(train_rf)) == 0,
+  85 |   sum(is.na(validation_rf)) == 0,
+  86 |   
+  87 |   identical(
+  88 |     levels(train_rf$unit),
+  89 |     levels(validation_rf$unit)
+  90 |   ),
+  91 |   
+  92 |   max(train_data$date) < min(validation_data$date)
+  93 | )
+  94 | 
+  95 | cat("Random Forest Data Verification: PASSED\n")
+  96 | 
+  97 | 
+  98 | # 8. Verify data
+  99 | dim(train_rf)
+ 100 | dim(validation_rf)
+ 101 | str(train_rf)
+ 102 | 
+ 103 | 
+ 104 | # =========================================
+ 105 | # PART 5 - STEP 4.3
+ 106 | # TRAIN RANDOM FOREST
+ 107 | # =========================================
+ 108 | 
+ 109 | set.seed(MASTER_SEED)
+ 110 | 
+ 111 | rf_model <- ranger(
+ 112 |   total_cases ~ .,
+ 113 |   data = train_rf,
+ 114 |   num.trees = 500,
+ 115 |   mtry = 3,
+ 116 |   min.node.size = 5,
+ 117 |   importance = "permutation",
+ 118 |   respect.unordered.factors = "order",
+ 119 |   seed = MASTER_SEED
+ 120 | )
+ 121 | 
+ 122 | # Model summary
+ 123 | print(rf_model)
+ 124 | 
+ 125 | 
+ 126 | # =========================================
+ 127 | # PART 5 - STEP 4.4
+ 128 | # VALIDATE RANDOM FOREST MODEL
+ 129 | # =========================================
+ 130 | 
+ 190 | print(comparison)
+ 191 | 
+ 192 | 
+ 193 | 
+ 194 | # =========================================
+ 195 | # PART 5 - STEP 5.1
+ 196 | # RANDOM FOREST HYPERPARAMETER TUNING
+ 197 | # =========================================
+ 198 | 
+ 199 | library(ranger)
+ 200 | 
+ 201 | # 1. Create hyperparameter combinations
+ 202 | tuning_grid <- expand.grid(
+ 203 |   mtry = c(2, 3, 5),
+ 204 |   min_node_size = c(3, 5, 10)
+ 205 | )
+ 206 | 
+ 207 | # 2. Prepare results table
+ 208 | tuning_results <- data.frame()
+ 209 | 
+ 210 | # 3. Train and validate each combination
+ 211 | for (i in 1:nrow(tuning_grid)) {
+ 212 |   
+ 213 |   set.seed(MASTER_SEED)
+ 214 |   
+ 215 |   model <- ranger(
+ 216 |     total_cases ~ .,
+ 217 |     data = train_rf,
+ 218 |     num.trees = 500,
+ 219 |     mtry = tuning_grid$mtry[i],
+ 220 |     min.node.size = tuning_grid$min_node_size[i],
+ 221 |     respect.unordered.factors = "order",
+ 222 |     seed = MASTER_SEED
+ 223 |   )
+ 224 |   
+ 225 |   predictions <- predict(
+ 226 |     model,
+ 227 |     data = validation_rf
+ 228 |   )$predictions
+ 229 |   
+ 230 |   actual <- validation_rf$total_cases
+ 231 |   
+ 232 |   mae <- mean(abs(actual - predictions))
+ 233 |   
+ 234 |   rmse <- sqrt(mean((actual - predictions)^2))
+ 235 |   
+ 236 |   tuning_results <- rbind(
+ 237 |     tuning_results,
+ 238 |     data.frame(
+ 239 |       mtry = tuning_grid$mtry[i],
+ 240 |       min_node_size = tuning_grid$min_node_size[i],
+ 241 |       MAE = mae,
+ 242 |       RMSE = rmse
+ 243 |     )
+ 244 |   )
+ 245 | }
+ 246 | 
+ 247 | # 4. Sort results by lowest MAE
+ 248 | tuning_results <- tuning_results[
+ 249 |   order(tuning_results$MAE),
+ 250 | ]
+ 251 | 
+ 252 | # 5. View results
+ 253 | print(tuning_results)
+ 254 | 
+ 255 | 
+ 256 | # =========================================
+ 257 | # PART 5 - STEP 5.2
+ 258 | # SELECT BEST HYPERPARAMETERS
+ 259 | # =========================================
+ 260 | 
+ 261 | best_params <- tuning_results[1, ]
+ 262 | 
+ 263 | print(best_params)
+ 264 | 
+ 265 | cat(
+ 266 |   "Best mtry:",
+ 267 |   best_params$mtry, "\n"
+ 268 | )
+ 269 | 
+ 270 | cat(
+ 271 |   "Best min.node.size:",
+ 272 |   best_params$min_node_size, "\n"
+ 273 | )
+ 274 | 
+ 275 | cat(
+ 276 |   "Best Validation MAE:",
+ 277 |   round(best_params$MAE, 2), "\n"
+ 278 | )
+ 279 | 
+ 280 | cat(
+
+================================================
+FILE: 06_xgboost.R
+================================================
+   1 | 
+   2 | # =========================================
+   3 | # PART 5 - STEP 6.1
+   4 | # XGBOOST MODEL PREPARATION
+   5 | # =========================================
+   6 | 
+   7 | # Install once
+   8 | 
+   9 | # Load library
+  10 | library(xgboost)
+  11 | source("00_config.R")
+  12 | 
+  13 | 
+  14 | 
+  15 | # =========================================
+  16 | # PART 5 - STEP 6.2
+  17 | # LOAD DATA AND ENCODE FEATURES
+  18 | # =========================================
+  19 | 
+  20 | # 1. Load ML dataset
+  21 | ml_data <- read.csv("crime_ml_features.csv")
+  22 | 
+  23 | # 2. Convert date
+  24 | ml_data$date <- as.Date(ml_data$date)
+  25 | 
+  26 | # 3. Create chronological splits
+  27 | train_data <- subset(
+  28 |   ml_data,
+  29 |   date >= as.Date("2020-01-01") &
+  30 |     date <= as.Date("2023-12-01")
+  31 | )
+  32 | 
+  33 | validation_data <- subset(
+  34 |   ml_data,
+  35 |   date >= as.Date("2024-01-01") &
+  36 |     date <= as.Date("2024-12-01")
+  37 | )
+  38 | 
+  39 | # 4. Select predictors
+  40 | features <- c(
+  41 |   "unit", "year", "month_number",
+  42 |   "lag_1", "lag_3", "lag_12",
+  43 |   "rolling_mean_3", "rolling_mean_6"
+  44 | )
+  45 | 
+  46 | # 5. Factor encoding with training levels
+  47 | train_data$unit <- factor(train_data$unit)
+  48 | 
+  49 | validation_data$unit <- factor(
+  50 |   validation_data$unit,
+  51 |   levels = levels(train_data$unit)
+  52 | )
+  53 | 
+  54 | # 6. Build identical numeric feature columns
+  55 | x_train <- model.matrix(
+  56 |   ~ . - 1,
+  57 |   data = train_data[, features]
+  58 | )
+  59 | 
+  60 | x_validation <- model.matrix(
+  61 |   ~ . - 1,
+  62 |   data = validation_data[, features]
+  63 | )
+  64 | 
+  65 | # 7. Target variables
+  66 | y_train <- train_data$total_cases
+  67 | y_validation <- validation_data$total_cases
+  68 | 
+  69 | # =========================================
+  70 | # XGBOOST DATA VERIFICATION
+  71 | # =========================================
+  72 | 
+  73 | stopifnot(
+  74 |   nrow(train_data) == 816,
+  75 |   nrow(validation_data) == 204,
+  76 |   
+  77 |   nrow(x_train) == 816,
+  78 |   nrow(x_validation) == 204,
+  79 |   
+  80 |   ncol(x_train) == 24,
+  81 |   ncol(x_validation) == 24,
+  82 |   
+  83 |   identical(
+  84 |     colnames(x_train),
+  85 |     colnames(x_validation)
+  86 |   ),
+  87 |   
+  88 |   length(unique(train_data$unit)) == 17,
+  89 |   length(unique(validation_data$unit)) == 17,
+  90 |   
+  91 |   identical(
+  92 |     levels(train_data$unit),
+  93 |     levels(validation_data$unit)
+  94 |   ),
+  95 |   
+  96 |   all(is.finite(x_train)),
+  97 |   all(is.finite(x_validation)),
+  98 |   
+  99 |   all(is.finite(y_train)),
+ 100 |   all(is.finite(y_validation))
+ 101 | )
+ 102 | 
+ 103 | cat("XGBoost Data Verification: PASSED\n")
+ 104 | 
+ 105 | cat("Training Matrix:",
+ 106 |     nrow(x_train), "x", ncol(x_train), "\n")
+ 107 | 
+ 108 | cat("Validation Matrix:",
+ 109 |     nrow(x_validation), "x", ncol(x_validation), "\n")
+ 110 | 
+ 111 | # 8. Check matrix dimensions
+ 112 | dim(x_train)
+ 113 | dim(x_validation)
+ 114 | 
+ 115 | # 9. Check for missing values
+ 116 | sum(is.na(x_train))
+ 117 | sum(is.na(x_validation))
+ 118 | 
+ 119 | 
+ 120 | # =========================================
+ 121 | # PART 5 - STEP 6.3
+ 122 | # CREATE XGBOOST DMATRIX
+ 123 | # =========================================
+ 124 | 
+ 125 | # Training DMatrix
+ 126 | dtrain <- xgb.DMatrix(
+ 127 |   data = x_train,
+ 128 |   label = y_train
+ 129 | )
+ 130 | 
+ 131 | # Validation DMatrix
+ 132 | dvalidation <- xgb.DMatrix(
+ 133 |   data = x_validation,
+ 134 |   label = y_validation
+ 135 | )
+ 136 | 
+ 137 | # Check
+ 138 | print(dtrain)
+ 139 | print(dvalidation)
+ 140 | 
+ 141 | 
+ 142 | 
+ 143 | # =========================================
+ 144 | # PART 5 - STEP 6.4
+ 145 | # TRAIN XGBOOST MODEL
+ 146 | # =========================================
+ 147 | 
+ 148 | set.seed(MASTER_SEED)
+ 149 | 
+ 150 | xgb_params <- list(
+ 151 |   objective = "reg:squarederror",
+ 152 |   eval_metric = "rmse",
+ 153 |   max_depth = 3,
+ 154 |   eta = 0.05,
+ 155 |   subsample = 0.8,
+ 156 |   colsample_bytree = 0.8,
+ 157 |   seed = MASTER_SEED
+ 158 | )
+ 159 | 
+ 160 | # Train model
+ 161 | xgb_model <- xgb.train(
+ 162 |   params = xgb_params,
+ 163 |   data = dtrain,
+ 164 |   nrounds = 300,
+ 165 |   verbose = 0
+ 166 | )
+ 167 | 
+ 168 | # Display model
+ 169 | print(xgb_model)
+ 170 | 
+ 171 | 
+ 172 | 
+ 173 | # =========================================
+ 174 | # PART 5 - STEP 6.5
+ 175 | # XGBOOST MODEL VALIDATION
+ 176 | # =========================================
+ 177 | 
+ 178 | # 1. Predict validation dataset
+ 179 | xgb_predictions <- predict(
+ 180 |   xgb_model,
+ 181 |   dvalidation
+ 182 | )
+ 183 | 
+ 184 | # 2. Actual crime counts
+ 185 | xgb_actual <- y_validation
+ 186 | 
+ 187 | # 3. Calculate prediction errors
+ 188 | xgb_errors <- xgb_actual - xgb_predictions
+ 189 | 
+ 190 | # 4. Calculate MAE
+ 191 | xgb_mae <- mean(
+ 192 |   abs(xgb_errors)
+ 193 | )
+ 194 | 
+ 195 | # 5. Calculate RMSE
+ 196 | xgb_rmse <- sqrt(
+ 197 |   mean(xgb_errors^2)
+ 198 | )
+ 199 | 
+ 200 | # 6. Print results
+ 245 | 
+ 246 | 
+ 247 | 
+ 248 | 
+ 249 | 
+ 250 | # =========================================
+ 251 | # PART 5 - STEP 6.6.1
+ 252 | # XGBOOST HYPERPARAMETER GRID
+ 253 | # =========================================
+ 254 | 
+ 255 | # Create combinations
+ 256 | xgb_grid <- expand.grid(
+ 257 |   max_depth = c(2, 3, 5),
+ 258 |   eta = c(0.03, 0.05, 0.1),
+ 259 |   nrounds = c(200, 300)
+ 260 | )
+ 261 | 
+ 262 | # Check the combinations
+ 263 | print(xgb_grid)
+ 264 | 
+ 265 | # Number of combinations
+ 266 | nrow(xgb_grid)
+ 267 | 
+ 268 | 
+ 269 | 
+ 270 | 
+ 271 | # =========================================
+ 272 | # PART 5 - STEP 6.6.2
+ 273 | # XGBOOST GRID SEARCH
+ 274 | # =========================================
+ 275 | 
+ 276 | xgb_tuning_results <- data.frame()
+ 277 | 
+ 278 | for (i in 1:nrow(xgb_grid)) {
+ 279 |   
+ 280 |   set.seed(MASTER_SEED)
+ 281 |   
+ 282 |   params <- list(
+ 283 |     objective = "reg:squarederror",
+ 284 |     eval_metric = "rmse",
+ 285 |     max_depth = xgb_grid$max_depth[i],
+ 286 |     eta = xgb_grid$eta[i],
+ 287 |     subsample = 0.8,
+ 288 |     colsample_bytree = 0.8,
+ 289 |     seed = MASTER_SEED
+ 290 |   )
+ 291 |   
+ 292 |   model <- xgb.train(
+ 293 |     params = params,
+ 294 |     data = dtrain,
+ 295 |     nrounds = xgb_grid$nrounds[i],
+ 296 |     verbose = 0
+ 297 |   )
+ 298 |   
+ 299 |   predictions <- predict(
+ 300 |     model,
+ 301 |     dvalidation
+ 302 |   )
+ 303 |   
+ 304 |   errors <- y_validation - predictions
+ 305 |   
+ 306 |   mae <- mean(abs(errors))
+ 307 |   rmse <- sqrt(mean(errors^2))
+ 308 |   
+ 309 |   xgb_tuning_results <- rbind(
+ 310 |     xgb_tuning_results,
+ 311 |     data.frame(
+ 312 |       max_depth = xgb_grid$max_depth[i],
+ 313 |       eta = xgb_grid$eta[i],
+ 314 |       nrounds = xgb_grid$nrounds[i],
+ 315 |       MAE = mae,
+ 316 |       RMSE = rmse
+ 317 |     )
+ 318 |   )
+ 319 | }
+ 320 | 
+ 321 | # Sort by lowest MAE
+ 322 | xgb_tuning_results <- xgb_tuning_results[
+ 323 |   order(xgb_tuning_results$MAE),
+ 324 | ]
+ 325 | 
+ 326 | # Display all tuning results
+ 327 | print(xgb_tuning_results)
+ 328 | 
+ 329 | 
+ 330 | 
+ 331 | 
+ 332 | # =========================================
+ 333 | # PART 5 - STEP 6.6.3
+ 334 | # SELECT BEST XGBOOST PARAMETERS
+ 335 | # =========================================
+ 336 | 
+ 337 | best_xgb <- xgb_tuning_results[1, ]
+ 338 | 
+ 339 | print(best_xgb)
+ 340 | 
+ 341 | cat("Best max_depth:", best_xgb$max_depth, "\n")
+ 342 | cat("Best eta:", best_xgb$eta, "\n")
+ 343 | cat("Best nrounds:", best_xgb$nrounds, "\n")
+ 344 | cat("Best Validation MAE:",
+ 345 |     round(best_xgb$MAE, 2), "\n")
+ 346 | cat("Best Validation RMSE:",
+ 347 |     round(best_xgb$RMSE, 2), "\n")
+ 348 | 
+ 349 | # =========================================
+ 350 | # STEP 6.7 - SAVE BEST XGBOOST RESULTS
+ 351 | # =========================================
+ 352 | 
+ 353 | # 1. Create results folder
+ 354 | dir.create(
+ 355 |   "results",
+
+================================================
+FILE: 07_sarima.R
+================================================
+   1 | 
+   2 | # =========================================
+   3 | # PART 5 - STEP 7.1
+   4 | # SARIMA MODEL PREPARATION
+   5 | # =========================================
+   6 | 
+   7 | # Install only once
+   8 | 
+   9 | # Load package
+  10 | library(forecast)
+  11 | 
+  12 | # 1. Load original cleaned dataset
+  13 | crime_data <- read.csv(
+  14 |   "crime_data_cleaned.csv"
+  15 | )
+  16 | 
+  17 | # 2. Convert date column
+  18 | crime_data$date <- as.Date(crime_data$date)
+  19 | 
+  20 | # 3. Sort data
+  21 | crime_data <- crime_data[
+  22 |   order(crime_data$unit, crime_data$date),
+  23 | ]
+  24 | 
+  25 | # 4. Check dataset size
+  26 | dim(crime_data)
+  27 | 
+  28 | # 5. Check number of police units
+  29 | length(unique(crime_data$unit))
+  30 | 
+  31 | # 6. Check complete date range
+  32 | range(crime_data$date)
+  33 | 
+  34 | # 7. Check records per police unit
+  35 | table(crime_data$unit)
+  36 | 
+  37 | 
+  38 | # =========================================
+  39 | # PART 5 - STEP 7.2
+  40 | # FIRST SARIMA MODEL - BARISHAL RANGE
+  41 | # =========================================
+  42 | 
+  43 | library(forecast)
+  44 | 
+  45 | # 1. Select Barishal Range data
+  46 | barishal_data <- subset(
+  47 |   crime_data,
+  48 |   unit == "Barishal Range"
+  49 | )
+  50 | 
+  51 | # 2. Select training period only
+  52 | barishal_train <- subset(
+  53 |   barishal_data,
+  54 |   date >= as.Date("2019-01-01") &
+  55 |     date <= as.Date("2023-12-01")
+  56 | )
+  57 | 
+  58 | # 3. Convert into monthly time series
+  59 | barishal_ts <- ts(
+  60 |   barishal_train$total_cases,
+  61 |   start = c(2019, 1),
+  62 |   frequency = 12
+  63 | )
+  64 | 
+  65 | # 4. Check time-series length
+  66 | length(barishal_ts)
+  67 | 
+  68 | # 5. Check time-series range
+  69 | start(barishal_ts)
+  70 | end(barishal_ts)
+  71 | 
+  72 | # 6. View first 12 observations
+  73 | head(barishal_ts, 12)
+  74 | 
+  75 | 
+  76 | 
+  77 | 
+  78 | # =========================================
+  79 | # PART 5 - STEP 7.2.2
+  80 | # TRAIN FIRST SARIMA MODEL
+  81 | # =========================================
+  82 | 
+  83 | # 1. Fit seasonal ARIMA model
+  84 | barishal_model <- auto.arima(
+  85 |   barishal_ts,
+  86 |   seasonal = TRUE,
+  87 |   stepwise = FALSE,
+  88 |   approximation = FALSE
+  89 | )
+  90 | 
+  91 | # 2. Display selected model
+  92 | summary(barishal_model)
+  93 | 
+  94 | # 3. Display ARIMA order
+  95 | arimaorder(barishal_model)
+  96 | 
+  97 | 
+  98 | # =========================================
+  99 | # PART 5 - STEP 7.3
+ 100 | # ROLLING ONE-STEP-AHEAD SARIMA
+ 101 | # BARISHAL RANGE
+ 102 | # =========================================
+ 103 | 
+ 104 | library(forecast)
+ 105 | 
+ 106 | # 1. Select validation period
+ 107 | barishal_validation <- subset(
+ 108 |   barishal_data,
+ 109 |   date >= as.Date("2024-01-01") &
+ 110 |     date <= as.Date("2024-12-01")
+ 111 | )
+ 112 | 
+ 113 | # 2. Store historical values
+ 114 | history_values <- as.numeric(barishal_ts)
+ 115 | 
+ 116 | # 3. Prepare prediction storage
+ 117 | sarima_predictions <- numeric(
+ 118 |   nrow(barishal_validation)
+ 119 | )
+ 120 | 
+ 121 | # 4. Rolling one-step forecasts
+ 122 | for (i in 1:nrow(barishal_validation)) {
+ 123 |   
+ 124 |   # Convert available history to time series
+ 125 |   current_ts <- ts(
+ 126 |     history_values,
+ 127 |     start = c(2019, 1),
+ 128 |     frequency = 12
+ 129 |   )
+ 130 |   
+ 131 |   # Update the previously selected SARIMA model
+ 132 |   current_model <- Arima(
+ 133 |     current_ts,
+ 134 |     model = barishal_model
+ 135 |   )
+ 136 |   
+ 137 |   # Forecast next month
+ 138 |   sarima_predictions[i] <- as.numeric(
+ 139 |     forecast(current_model, h = 1)$mean[1]
+ 140 |   )
+ 141 |   
+ 142 |   # Reveal actual value after forecasting
+ 143 |   history_values <- c(
+ 144 |     history_values,
+ 145 |     barishal_validation$total_cases[i]
+ 146 |   )
+ 147 | }
+ 148 | 
+ 149 | # 5. Create validation results
+ 150 | barishal_results <- data.frame(
+ 151 |   date = barishal_validation$date,
+ 152 |   actual = barishal_validation$total_cases,
+ 153 |   predicted = round(sarima_predictions, 2)
+ 154 | )
+ 155 | 
+ 156 | # 6. Display predictions
+ 157 | print(barishal_results)
+ 158 | 
+ 159 | 
+ 160 | 
+ 161 | # =========================================
+ 162 | # PART 5 - STEP 7.3.2
+ 163 | # SARIMA VALIDATION METRICS
+ 164 | # =========================================
+ 165 | 
+ 166 | # Calculate prediction errors
+ 167 | sarima_errors <- (
+ 168 |   barishal_results$actual -
+ 169 |     barishal_results$predicted
+ 170 | )
+ 171 | 
+ 172 | # Mean Absolute Error
+ 173 | barishal_mae <- mean(
+ 174 |   abs(sarima_errors)
+ 175 | )
+ 176 | 
+ 177 | # Root Mean Squared Error
+ 178 | barishal_rmse <- sqrt(
+ 179 |   mean(sarima_errors^2)
+ 180 | )
+ 220 |   
+ 221 |   unit_data <- unit_data[
+ 222 |     order(unit_data$date),
+ 223 |   ]
+ 224 |   
+ 225 |   # Training data: 2019-2023
+ 226 |   unit_train <- subset(
+ 227 |     unit_data,
+ 228 |     date <= as.Date("2023-12-01")
+ 229 |   )
+ 230 |   
+ 231 |   # Validation data: 2024
+ 232 |   unit_validation <- subset(
+ 233 |     unit_data,
+ 234 |     date >= as.Date("2024-01-01") &
+ 235 |       date <= as.Date("2024-12-01")
+ 236 |   )
+ 237 |   
+ 238 |   # Monthly training time series
+ 239 |   unit_ts <- ts(
+ 240 |     unit_train$total_cases,
+ 241 |     start = c(2019, 1),
+ 242 |     frequency = 12
+ 243 |   )
+ 244 |   
+ 245 |   # Fit SARIMA model on training data only
+ 246 |   unit_model <- auto.arima(
+ 247 |     unit_ts,
+ 248 |     seasonal = TRUE,
+ 249 |     stepwise = FALSE,
+ 250 |     approximation = FALSE
+ 251 |   )
+ 252 |   
+ 253 |   # =========================================
+ 254 |   # RESIDUAL DIAGNOSTICS - LJUNG BOX TEST
+ 255 |   # =========================================
+ 256 |   
+ 257 |   # 1. Extract training residuals
+ 258 |   residual_values <- as.numeric(
+ 259 |     residuals(unit_model)
+ 260 |   )
+ 261 |   
+ 262 |   # Remove non-finite residual values
+ 263 |   residual_values <- residual_values[
+ 264 |     is.finite(residual_values)
+ 265 |   ]
+ 266 |   
+ 267 |   # 2. Calculate model degrees of freedom
+ 268 |   model_df <- forecast::modeldf(unit_model)
+ 269 |   
+ 270 |   # 3. Select diagnostic lag
+ 271 |   diagnostic_lag <- max(
+ 272 |     min(
+ 273 |       2 * frequency(unit_ts),
+ 274 |       floor(length(residual_values) / 5)
+ 275 |     ),
+ 276 |     model_df + 3
+ 277 |   )
+ 278 |   
+ 279 |   # 4. Verify diagnostic settings
+ 280 |   stopifnot(
+ 281 |     length(residual_values) > diagnostic_lag,
+ 282 |     diagnostic_lag > model_df
+ 283 |   )
+ 284 |   
+ 285 |   # 5. Perform Ljung-Box test
+ 286 |   ljung_box <- Box.test(
+ 287 |     residual_values,
+ 288 |     lag = diagnostic_lag,
+ 289 |     type = "Ljung-Box",
+ 290 |     fitdf = model_df
+ 291 |   )
+ 292 |   
+ 293 |   # 6. Store diagnostic results
+ 294 |   sarima_diagnostics <- rbind(
+ 295 |     sarima_diagnostics,
+ 296 |     data.frame(
+ 297 |       unit = current_unit,
+ 298 |       residual_count = length(residual_values),
+ 299 |       model_df = model_df,
+ 300 |       lag = diagnostic_lag,
+ 301 |       statistic = as.numeric(ljung_box$statistic),
+ 302 |       p_value = ljung_box$p.value
+ 303 |     )
+ 304 |   )
+ 305 |   
+ 306 |   
+ 307 |   # Available history
+ 308 |   history_values <- as.numeric(unit_ts)
+ 309 |   
+ 310 |   # Prediction storage
+ 311 |   unit_predictions <- numeric(
+ 312 |     nrow(unit_validation)
+ 313 |   )
+ 314 |   
+ 315 |   # Rolling one-step-ahead forecasting
+ 316 |   for (i in 1:nrow(unit_validation)) {
+ 317 |     
+ 318 |     current_ts <- ts(
+ 319 |       history_values,
+ 320 |       start = c(2019, 1),
+ 321 |       frequency = 12
+ 322 |     )
+ 323 |     
+ 324 |     # Update fitted model with available history
+ 325 |     updated_model <- Arima(
+ 326 |       current_ts,
+ 327 |       model = unit_model
+ 328 |     )
+ 329 |     
+ 330 |     # Forecast next month
+ 331 |     unit_predictions[i] <- as.numeric(
+ 332 |       forecast(
+ 333 |         updated_model,
+ 334 |         h = 1
+ 335 |       )$mean[1]
+ 336 |     )
+ 337 |     
+ 338 |     # Add the actual observation AFTER forecasting
+ 339 |     history_values <- c(
+ 340 |       history_values,
+ 341 |       unit_validation$total_cases[i]
+ 342 |     )
+ 343 |   }
+ 344 |   
+ 345 |   # Store predictions for this unit
+ 346 |   unit_results <- data.frame(
+ 347 |     unit = current_unit,
+ 348 |     date = unit_validation$date,
+ 349 |     actual = unit_validation$total_cases,
+ 350 |     predicted = unit_predictions
+ 351 |   )
+ 352 |   
+ 353 |   all_sarima_results <- rbind(
+ 354 |     all_sarima_results,
+ 355 |     unit_results
+ 356 |   )
+ 357 | }
+ 358 | 
+ 359 | # 4. Check result size
+ 360 | dim(all_sarima_results)
+ 470 | 
+ 471 | # 2. Prepare 2024 validation and 2023 history
+ 472 | validation_2024 <- subset(
+ 473 |   crime_data,
+ 474 |   year == 2024
+ 475 | )
+ 476 | 
+ 477 | history_2023 <- subset(
+ 478 |   crime_data,
+ 479 |   year == 2023
+ 480 | )
+ 481 | 
+ 482 | # 3. Match validation observations with SARIMA results
+ 483 | sarima_keys <- paste(
+ 484 |   all_sarima_results$unit,
+ 485 |   as.integer(format(all_sarima_results$date, "%m")),
+ 486 |   sep = "|"
+ 487 | )
+ 488 | 
+ 489 | validation_keys <- paste(
+ 490 |   validation_2024$unit,
+ 491 |   validation_2024$month_number,
+ 492 |   sep = "|"
+ 493 | )
+ 494 | 
+ 495 | validation_match <- match(
+ 496 |   sarima_keys,
+ 497 |   validation_keys
+ 498 | )
+ 499 | 
+ 500 | # 4. Match previous year's observations
+ 501 | history_keys <- paste(
+ 502 |   history_2023$unit,
+ 503 |   history_2023$month_number,
+ 504 |   sep = "|"
+ 505 | )
+ 506 | 
+ 507 | history_match <- match(
+ 508 |   sarima_keys,
+ 509 |   history_keys
+ 510 | )
+ 511 | 
+ 512 | # 5. Verify matching
+ 513 | stopifnot(
+ 514 |   length(sarima_keys) == 204,
+ 515 |   !anyNA(validation_match),
+ 516 |   !anyNA(history_match),
+ 517 |   
+ 518 |   all(
+ 519 |     validation_2024$total_cases[validation_match] ==
+ 520 |       all_sarima_results$actual
+ 521 |   )
+ 522 | )
+ 523 | 
+ 524 | # 6. Calculate Seasonal Naive baseline
+ 525 | baseline_predictions <- history_2023$total_cases[
+ 526 |   history_match
+ 527 | ]
+ 528 | 
+ 529 | baseline_errors <- (
+ 530 |   all_sarima_results$actual -
+ 531 |     baseline_predictions
+ 532 | )
+ 533 | 
+ 534 | baseline_mae <- mean(abs(baseline_errors))
+ 535 | 
+
+================================================
+FILE: 09_time_series_cross_validation.R
+================================================
+ 130 | 
+ 131 | library(ranger)
+ 132 | 
+ 133 | # 1. Store results
+ 134 | rf_cv_results <- data.frame()
+ 135 | 
+ 136 | # 2. Define model features
+ 137 | rf_features <- c(
+ 138 |   "unit",
+ 139 |   "year",
+ 140 |   "month_number",
+ 141 |   "lag_1",
+ 142 |   "lag_3",
+ 143 |   "lag_12",
+ 144 |   "rolling_mean_3",
+ 145 |   "rolling_mean_6"
+ 146 | )
+ 147 | 
+ 148 | # 3. Loop through folds
+ 149 | for (i in 1:nrow(cv_folds)) {
+ 150 |   
+ 151 |   # Training period
+ 152 |   fold_train <- subset(
+ 153 |     cv_data,
+ 154 |     date <= cv_folds$train_end[i]
+ 155 |   )
+ 156 |   
+ 157 |   # Validation period
+ 158 |   fold_validation <- subset(
+ 159 |     cv_data,
+ 160 |     date >= cv_folds$validation_start[i] &
+ 161 |       date <= cv_folds$validation_end[i]
+ 162 |   )
+ 163 |   
+ 164 |   # Select features and target
+ 165 |   train_rf <- fold_train[
+ 166 |     , c(rf_features, "total_cases")
+ 167 |   ]
+ 168 |   
+ 169 |   validation_rf <- fold_validation[
+ 170 |     , c(rf_features, "total_cases")
+ 171 |   ]
+ 172 |   
+ 173 |   # Convert unit to factor
+ 174 |   train_rf$unit <- factor(train_rf$unit)
+ 175 |   
+ 176 |   validation_rf$unit <- factor(
+ 177 |     validation_rf$unit,
+ 178 |     levels = levels(train_rf$unit)
+ 179 |   )
+ 180 |   
+ 181 |   # Train Random Forest
+ 182 |   set.seed(MASTER_SEED)
+ 183 |   
+ 184 |   rf_cv_model <- ranger(
+ 185 |     total_cases ~ .,
+ 186 |     data = train_rf,
+ 187 |     num.trees = 500,
+ 188 |     mtry = 3,
+ 189 |     min.node.size = 5,
+ 190 |     respect.unordered.factors = "order",
+ 191 |     seed = MASTER_SEED
+ 192 |   )
+ 193 |   
+ 194 |   # Predict validation data
+ 195 |   predictions <- predict(
+ 196 |     rf_cv_model,
+ 197 |     data = validation_rf
+ 198 |   )$predictions
+ 199 |   
+ 200 |   # Calculate errors
+ 201 |   errors <- (
+ 202 |     validation_rf$total_cases - predictions
+ 203 |   )
+ 204 |   
+ 205 |   # Save results
+ 206 |   rf_cv_results <- rbind(
+ 207 |     rf_cv_results,
+ 208 |     data.frame(
+ 209 |       Fold = cv_folds$fold[i],
+ 210 |       Validation_Year = as.integer(
+ 235 | 
+ 236 | 
+ 237 | 
+ 238 | # =========================================
+ 239 | # PART 5 - STEP 9.4
+ 240 | # XGBOOST EXPANDING WINDOW CV
+ 241 | # =========================================
+ 242 | 
+ 243 | library(xgboost)
+ 244 | 
+ 245 | # 1. Define predictor columns
+ 246 | xgb_features <- c(
+ 247 |   "unit",
+ 248 |   "year",
+ 249 |   "month_number",
+ 250 |   "lag_1",
+ 251 |   "lag_3",
+ 252 |   "lag_12",
+ 253 |   "rolling_mean_3",
+ 254 |   "rolling_mean_6"
+ 255 | )
+ 256 | 
+ 257 | # 2. Prepare results table
+ 258 | xgb_cv_results <- data.frame()
+ 259 | 
+ 260 | # 3. Loop through CV folds
+ 261 | for (i in 1:nrow(cv_folds)) {
+ 262 |   
+ 263 |   # Training data
+ 264 |   fold_train <- subset(
+ 265 |     cv_data,
+ 266 |     date <= cv_folds$train_end[i]
+ 267 |   )
+ 268 |   
+ 269 |   # Validation data
+ 270 |   fold_validation <- subset(
+ 271 |     cv_data,
+ 272 |     date >= cv_folds$validation_start[i] &
+ 273 |       date <= cv_folds$validation_end[i]
+ 274 |   )
+ 275 |   
+ 276 |   # Fit factor levels using training data
+ 277 |   fold_train$unit <- factor(fold_train$unit)
+ 278 |   
+ 279 |   fold_validation$unit <- factor(
+ 280 |     fold_validation$unit,
+ 281 |     levels = levels(fold_train$unit)
+ 282 |   )
+ 283 |   
+ 284 |   # One-hot encoding
+ 285 |   X_train_cv <- model.matrix(
+ 286 |     ~ . - 1,
+ 287 |     data = fold_train[, xgb_features]
+ 288 |   )
+ 289 |   
+ 290 |   X_val_cv <- model.matrix(
+ 291 |     ~ . - 1,
+ 292 |     data = fold_validation[, xgb_features]
+ 293 |   )
+ 294 |   
+ 295 |   # Ensure feature columns match
+ 296 |   stopifnot(
+ 297 |     identical(
+ 298 |       colnames(X_train_cv),
+ 299 |       colnames(X_val_cv)
+ 300 |     )
+ 301 |   )
+ 302 |   
+ 303 |   # Prepare XGBoost data
+ 304 |   dtrain_cv <- xgb.DMatrix(
+ 305 |     data = X_train_cv,
+ 306 |     label = fold_train$total_cases
+ 307 |   )
+ 308 |   
+ 309 |   dval_cv <- xgb.DMatrix(
+ 310 |     data = X_val_cv,
+ 311 |     label = fold_validation$total_cases
+ 312 |   )
+ 313 |   
+ 314 |   # Train model
+ 315 |   set.seed(MASTER_SEED)
+ 316 |   
+ 317 |   xgb_cv_model <- xgb.train(
+ 318 |     params = list(
+ 319 |       objective = "reg:squarederror",
+ 320 |       eval_metric = "rmse",
+ 321 |       max_depth = 2,
+ 322 |       eta = 0.03,
+ 323 |       subsample = 0.8,
+ 324 |       colsample_bytree = 0.8,
+ 325 |       seed = MASTER_SEED
+ 326 |     ),
+ 327 |     data = dtrain_cv,
+ 328 |     nrounds = 200,
+ 329 |     verbose = 0
+ 330 |   )
+ 331 |   
+ 332 |   # Predict validation year
+ 333 |   predictions <- predict(
+ 334 |     xgb_cv_model,
+ 335 |     dval_cv
+ 336 |   )
+ 337 |   
+ 338 |   # Calculate errors
+ 339 |   errors <- (
+ 340 |     fold_validation$total_cases -
+ 341 |       predictions
+ 342 |   )
+ 343 |   
+ 344 |   # Store metrics
+ 345 |   xgb_cv_results <- rbind(
+ 346 |     xgb_cv_results,
+ 347 |     data.frame(
+ 348 |       Fold = cv_folds$fold[i],
+ 349 |       Validation_Year = as.integer(
+ 350 |         format(
+
+================================================
+FILE: 10_final_model_evaluation.R
+================================================
+   1 | 
+   2 | # =========================================
+   3 | # PART 5 - STEP 10.1
+   4 | # FINAL TRAINING & TEST PREPARATION
+   5 | # =========================================
+   6 | # Load central reproducibility configuration
+   7 | source("00_config.R")
+   8 | # 1. Load feature dataset
+   9 | final_data <- read.csv(
+  10 |   "crime_ml_features.csv"
+  11 | )
+  12 | 
+  13 | # 2. Convert date
+  14 | final_data$date <- as.Date(final_data$date)
+  15 | 
+  16 | # 3. Sort chronologically
+  17 | final_data <- final_data[
+  18 |   order(final_data$date, final_data$unit),
+  19 | ]
+  20 | 
+  21 | # 4. Final training data: 2020-2024
+  22 | final_train <- subset(
+  23 |   final_data,
+  24 |   date <= as.Date("2024-12-01")
+  25 | )
+  26 | 
+  27 | # 5. Held-out test data: 2025-Jun 2026
+  28 | final_test <- subset(
+  29 |   final_data,
+  30 |   date >= as.Date("2025-01-01") &
+  31 |     date <= as.Date("2026-06-01")
+  32 | )
+  33 | 
+  34 | # 6. Check dimensions
+  35 | dim(final_train)
+  36 | dim(final_test)
+  37 | 
+  38 | # 7. Check date ranges
+  39 | range(final_train$date)
+  40 | range(final_test$date)
+  41 | 
+  42 | # 8. Check missing values
+  43 | sum(is.na(final_train))
+  44 | sum(is.na(final_test))
+  45 | 
+  46 | # 9. Check total observations
+  47 | nrow(final_train) + nrow(final_test)
+  48 | 
+  49 | 
+  50 | 
+  51 | # =========================================
+  52 | # PART 5 - STEP 10.2
+  53 | # FINAL RANDOM FOREST TRAINING
+  54 | # =========================================
+  55 | 
+  56 | library(ranger)
+  57 | 
+  58 | # 1. Define predictor columns
+  59 | final_features <- c(
+  60 |   "unit",
+  61 |   "year",
+  62 |   "month_number",
+  63 |   "lag_1",
+  64 |   "lag_3",
+  65 |   "lag_12",
+  66 |   "rolling_mean_3",
+  67 |   "rolling_mean_6"
+  68 | )
+  69 | 
+  70 | # 2. Prepare training data
+  71 | final_train_rf <- final_train[
+  72 |   , c(final_features, "total_cases")
+  73 | ]
+  74 | 
+  75 | # 3. Convert police unit to factor
+  76 | final_train_rf$unit <- factor(
+  77 |   final_train_rf$unit
+  78 | )
+  79 | 
+  80 | 
+  81 | # 4. Load best Random Forest parameters
+  82 | stopifnot(
+  83 |   file.exists("results/rf_best_params.rds")
+  84 | )
+  85 | 
+  86 | final_rf_best <- readRDS(
+  87 |   "results/rf_best_params.rds"
+  88 | )
+  89 | 
+  90 | stopifnot(
+  91 |   nrow(final_rf_best) == 1,
+  92 |   all(is.finite(final_rf_best$mtry)),
+  93 |   all(is.finite(final_rf_best$min_node_size))
+  94 | )
+  95 | 
+  96 | # 5. Train final Random Forest
+  97 | set.seed(MASTER_SEED)
+  98 | 
+  99 | final_rf_model <- ranger(
+ 100 |   total_cases ~ .,
+ 101 |   data = final_train_rf,
+ 102 |   num.trees = 500,
+ 103 |   mtry = as.integer(final_rf_best$mtry[1]),
+ 104 |   min.node.size = as.integer(
+ 105 |     final_rf_best$min_node_size[1]
+ 106 |   ),
+ 107 |   importance = "permutation",
+ 108 |   respect.unordered.factors = "order",
+ 109 |   seed = MASTER_SEED
+ 110 | )
+ 111 | 
+ 112 | # 6. Display selected parameters
+ 113 | cat("Final RF mtry:", final_rf_best$mtry[1], "\n")
+ 114 | cat("Final RF min.node.size:",
+ 115 |     final_rf_best$min_node_size[1], "\n")
+ 116 | 
+ 117 | 
+ 118 | # 5. Display model summary
+ 119 | print(final_rf_model)
+ 120 | 
+ 121 | # 6. Check number of training rows
+ 122 | nrow(final_train_rf)
+ 123 | 
+ 124 | 
+ 125 | 
+ 126 | # =========================================
+ 127 | # PART 5 - STEP 10.3
+ 128 | # FINAL XGBOOST MODEL TRAINING
+ 129 | # =========================================
+ 130 | 
+ 131 | library(xgboost)
+ 132 | 
+ 133 | # 1. Define features
+ 134 | xgb_features <- c(
+ 135 |   "unit",
+ 136 |   "year",
+ 137 |   "month_number",
+ 138 |   "lag_1",
+ 139 |   "lag_3",
+ 140 |   "lag_12",
+ 141 |   "rolling_mean_3",
+ 142 |   "rolling_mean_6"
+ 143 | )
+ 144 | 
+ 145 | # 2. Prepare factor using training levels
+ 146 | final_train$unit <- factor(final_train$unit)
+ 147 | 
+ 148 | # 3. Convert features to numeric matrix
+ 149 | final_x_train <- model.matrix(
+ 150 |   ~ . - 1,
+ 151 |   data = final_train[, xgb_features]
+ 152 | )
+ 153 | 
+ 154 | # 4. Define target
+ 155 | final_y_train <- final_train$total_cases
+ 156 | 
+ 157 | # 5. Create XGBoost DMatrix
+ 158 | final_dtrain <- xgb.DMatrix(
+ 159 |   data = final_x_train,
+ 160 |   label = final_y_train
+ 161 | )
+ 162 | 
+ 163 | 
+ 164 | 
+ 165 | # 6. Load best XGBoost parameters
+ 166 | stopifnot(
+ 167 |   file.exists("results/xgb_best_params.rds")
+ 168 | )
+ 169 | 
+ 170 | final_xgb_best <- readRDS(
+ 171 |   "results/xgb_best_params.rds"
+ 172 | )
+ 173 | 
+ 174 | stopifnot(
+ 175 |   nrow(final_xgb_best) == 1,
+ 176 |   all(is.finite(final_xgb_best$max_depth)),
+ 177 |   all(is.finite(final_xgb_best$eta)),
+ 178 |   all(is.finite(final_xgb_best$nrounds))
+ 179 | )
+ 180 | 
+ 181 | # 7. Define selected hyperparameters
+ 182 | final_xgb_params <- list(
+ 183 |   objective = "reg:squarederror",
+ 184 |   eval_metric = "rmse",
+ 185 |   max_depth = as.integer(final_xgb_best$max_depth[1]),
+ 186 |   eta = as.numeric(final_xgb_best$eta[1]),
+ 187 |   subsample = 0.8,
+ 188 |   colsample_bytree = 0.8,
+ 189 |   seed = MASTER_SEED
+ 190 | )
+ 191 | 
+ 192 | # 8. Train final XGBoost model
+ 193 | set.seed(MASTER_SEED)
+ 194 | 
+ 195 | final_xgb_model <- xgb.train(
+ 196 |   params = final_xgb_params,
+ 197 |   data = final_dtrain,
+ 198 |   nrounds = as.integer(final_xgb_best$nrounds[1]),
+ 199 |   verbose = 0
+ 200 | )
+ 201 | 
+ 202 | # 9. Display selected parameters
+ 203 | cat("Final XGBoost max_depth:",
+ 204 |     final_xgb_best$max_depth[1], "\n")
+ 205 | 
+ 206 | cat("Final XGBoost eta:",
+ 207 |     final_xgb_best$eta[1], "\n")
+ 208 | 
+ 209 | cat("Final XGBoost nrounds:",
+ 210 |     final_xgb_best$nrounds[1], "\n")
+ 211 | 
+ 212 | # 8. Display model summary
+ 213 | print(final_xgb_model)
+ 214 | 
+ 215 | # 9. Verify dimensions
+ 216 | dim(final_x_train)
+ 217 | length(final_y_train)
+ 218 | 
+ 219 | 
+ 220 | 
+ 221 | # =========================================
+ 222 | # PART 5 - STEP 10.4
+ 223 | # FINAL TEST FEATURE PREPARATION
+ 224 | # =========================================
+ 225 | 
+ 226 | library(xgboost)
+ 227 | 
+ 228 | # 1. Copy test data for Random Forest
+ 229 | final_test_rf <- final_test[
+ 230 |   , c(final_features, "total_cases")
+ 231 | ]
+ 232 | 
+ 233 | # 2. Match categorical levels with training
+ 234 | final_test_rf$unit <- factor(
+ 235 |   final_test_rf$unit,
+ 236 |   levels = levels(final_train_rf$unit)
+ 237 | )
+ 238 | 
+ 239 | # 3. Prepare XGBoost test features
+ 240 | final_test_xgb <- final_test
+ 241 | 
+ 242 | final_test_xgb$unit <- factor(
+ 243 |   final_test_xgb$unit,
+ 244 |   levels = levels(final_train$unit)
+ 245 | )
+ 246 | 
+ 247 | # 4. Create numeric test matrix
+ 248 | final_x_test <- model.matrix(
+ 249 |   ~ . - 1,
+ 250 |   data = final_test_xgb[, xgb_features]
+ 251 | )
+ 252 | 
+ 253 | # 5. Verify matching columns
+ 254 | identical(
+ 255 |   colnames(final_x_train),
+ 256 |   colnames(final_x_test)
+ 257 | )
+ 258 | 
+ 259 | # 6. Check dimensions
+ 260 | dim(final_test_rf)
+ 261 | dim(final_x_test)
+ 262 | 
+ 263 | # 7. Check for missing values
+ 264 | sum(is.na(final_test_rf))
+ 265 | sum(is.na(final_x_test))
+ 266 | 
+ 267 | 
+ 268 | 
+ 269 | # =========================================
+ 270 | # PART 5 - STEP 10.5
+ 271 | # FINAL RF AND XGBOOST TEST PREDICTIONS
+ 272 | # =========================================
+ 273 | 
+ 274 | library(ranger)
+ 275 | library(xgboost)
+ 276 | 
+ 277 | # 1. Random Forest predictions
+ 278 | final_rf_predictions <- predict(
+ 279 |   final_rf_model,
+ 280 |   data = final_test_rf
+ 281 | )$predictions
+ 282 | 
+ 283 | # 2. XGBoost predictions
+ 284 | final_xgb_predictions <- predict(
+ 285 |   final_xgb_model,
+ 286 |   final_x_test
+ 287 | )
+ 288 | 
+ 289 | # 3. Actual test values
+ 290 | final_actual <- final_test$total_cases
+ 291 | 
+ 292 | # 4. Create prediction results table
+ 293 | final_predictions <- data.frame(
+ 294 |   date = final_test$date,
+ 295 |   unit = final_test$unit,
+ 296 |   actual = final_actual,
+ 297 |   RF_Predicted = final_rf_predictions,
+ 298 |   XGB_Predicted = final_xgb_predictions
+ 299 | )
+ 300 | 
+ 301 | # 5. Display first 10 predictions
+ 302 | head(final_predictions, 10)
+ 303 | 
+ 304 | # 6. Verify prediction counts
+ 305 | length(final_rf_predictions)
+ 306 | length(final_xgb_predictions)
+ 307 | 
+ 308 | # 7. Check missing predictions
+ 309 | sum(is.na(final_predictions))
+ 310 | 
+ 311 | 
+ 312 | 
+ 313 | # =========================================
+ 314 | # PART 5 - STEP 10.6
+ 315 | # FINAL TEST MAE AND RMSE
+ 316 | # =========================================
+ 317 | 
+ 318 | # 1. Random Forest errors
+ 319 | rf_test_errors <- (
+ 320 |   final_predictions$actual -
+ 321 |     final_predictions$RF_Predicted
+ 322 | )
+ 323 | 
+ 324 | # 2. XGBoost errors
+ 325 | xgb_test_errors <- (
+ 326 |   final_predictions$actual -
+ 327 |     final_predictions$XGB_Predicted
+ 328 | )
+ 329 | 
+ 330 | # 3. Random Forest evaluation
+ 331 | rf_test_mae <- mean(abs(rf_test_errors))
+ 332 | 
+ 333 | rf_test_rmse <- sqrt(
+ 334 |   mean(rf_test_errors^2)
+ 335 | )
+ 336 | 
+ 337 | # 4. XGBoost evaluation
+ 338 | xgb_test_mae <- mean(abs(xgb_test_errors))
+ 339 | 
+ 340 | xgb_test_rmse <- sqrt(
+ 341 |   mean(xgb_test_errors^2)
+ 342 | )
+ 343 | 
+ 344 | # 5. Create final test comparison
+ 345 | test_comparison <- data.frame(
+ 346 |   Model = c("Random Forest", "XGBoost"),
+ 347 |   MAE = c(rf_test_mae, xgb_test_mae),
+ 348 |   RMSE = c(rf_test_rmse, xgb_test_rmse)
+ 349 | )
+ 350 | 
+ 351 | # 6. Display results
+ 352 | print(test_comparison)
+ 353 | 
+ 354 | # 7. Check test observation count
+ 355 | nrow(final_predictions)
+ 356 | 
+ 357 | 
+ 358 | # =========================================
+ 359 | # PART 5 - STEP 10.7
+ 360 | # SEASONAL NAIVE FINAL TEST EVALUATION
+ 361 | # =========================================
+ 362 | 
+ 363 | # 1. Seasonal naive predictions
+ 364 | naive_test_predictions <- final_test$lag_12
+ 365 | 
+ 366 | # 2. Actual test values
+ 367 | naive_test_actual <- final_test$total_cases
+ 368 | 
+ 369 | # 3. Calculate prediction errors
+ 370 | naive_test_errors <- (
+ 371 |   naive_test_actual - naive_test_predictions
+ 372 | )
+ 373 | 
+ 374 | # 4. Calculate MAE
+ 375 | naive_test_mae <- mean(
+ 376 |   abs(naive_test_errors)
+ 377 | )
+ 378 | 
+ 379 | # 5. Calculate RMSE
+ 380 | naive_test_rmse <- sqrt(
+ 381 |   mean(naive_test_errors^2)
+ 382 | )
+ 383 | 
+ 384 | # 6. Print results
+ 385 | cat(
+ 386 |   "Seasonal Naive Test MAE:",
+ 387 |   round(naive_test_mae, 2), "\n"
+ 388 | )
+ 389 | 
+ 390 | cat(
+ 391 |   "Seasonal Naive Test RMSE:",
+ 392 |   round(naive_test_rmse, 2), "\n"
+ 393 | )
+ 394 | 
+ 395 | # 7. Check prediction count
+ 396 | length(naive_test_predictions)
+ 397 | 
+ 398 | # 8. Verify missing predictions
+ 399 | sum(is.na(naive_test_predictions))
+ 400 | 
+ 401 | 
+ 402 | # =========================================
+ 403 | # PART 5 - STEP 10.8
+ 404 | # FINAL SARIMA TEST FORECASTING
+ 405 | # =========================================
+ 406 | 
+ 407 | library(forecast)
+ 408 | 
+ 409 | # 1. Load cleaned monthly dataset
+ 410 | sarima_data <- read.csv(
+ 411 |   "crime_data_cleaned.csv"
+ 412 | )
+ 413 | 
+ 414 | sarima_data$date <- as.Date(sarima_data$date)
+ 415 | 
+ 416 | # 2. Sort police units and dates
+ 417 | sarima_data <- sarima_data[
+ 418 |   order(sarima_data$unit, sarima_data$date),
+ 419 | ]
+ 420 | 
+ 421 | # 3. Get all police units
+ 422 | sarima_units <- sort(unique(sarima_data$unit))
+ 423 | 
+ 424 | # 4. Create empty results table
+ 425 | sarima_test_results <- data.frame()
+ 426 | 
+ 427 | # 5. Train and forecast each unit
+ 428 | for (current_unit in sarima_units) {
+ 429 |   
+ 430 |   cat("Processing:", current_unit, "\n")
+ 431 |   
+ 432 |   # Select one unit
+ 433 |   unit_data <- subset(
+ 434 |     sarima_data,
+ 435 |     unit == current_unit
+ 436 |   )
+ 437 |   
+ 438 |   # Training: Jan 2019 - Dec 2024
+ 439 |   unit_train <- subset(
+ 440 |     unit_data,
+ 441 |     date <= as.Date("2024-12-01")
+ 442 |   )
+ 443 |   
+ 444 |   # Testing: Jan 2025 - Jun 2026
+ 445 |   unit_test <- subset(
+ 446 |     unit_data,
+ 447 |     date >= as.Date("2025-01-01") &
+ 448 |       date <= as.Date("2026-06-01")
+ 449 |   )
+ 450 |   
+ 451 |   # Create monthly time series
+ 452 |   unit_ts <- ts(
+ 453 |     unit_train$total_cases,
+ 454 |     start = c(2019, 1),
+ 455 |     frequency = 12
+ 456 |   )
+ 457 |   
+ 458 |   # Fit SARIMA on training data only
+ 459 |   unit_model <- auto.arima(
+ 460 |     unit_ts,
+ 461 |     seasonal = TRUE,
+ 462 |     stepwise = FALSE,
+ 463 |     approximation = FALSE
+ 464 |   )
+ 465 |   
+ 466 |   # Historical observed values
+ 467 |   history_values <- as.numeric(unit_ts)
+ 468 |   
+ 469 |   # Store monthly predictions
+ 470 |   unit_predictions <- numeric(
+ 471 |     nrow(unit_test)
+ 472 |   )
+ 473 |   
+ 474 |   # Rolling one-step forecasts
+ 475 |   for (i in 1:nrow(unit_test)) {
+ 476 |     
+ 477 |     current_ts <- ts(
+ 478 |       history_values,
+ 479 |       start = c(2019, 1),
+ 480 |       frequency = 12
+ 481 |     )
+ 482 |     
+ 483 |     # Update model state using observed history
+ 484 |     updated_model <- Arima(
+ 485 |       current_ts,
+ 486 |       model = unit_model
+ 487 |     )
+ 488 |     
+ 489 |     # Forecast next month
+ 490 |     unit_predictions[i] <- as.numeric(
+ 491 |       forecast(
+ 492 |         updated_model,
+ 493 |         h = 1
+ 494 |       )$mean[1]
+ 495 |     )
+ 496 |     
+ 497 |     # Reveal current actual AFTER prediction
+ 498 |     history_values <- c(
+ 499 |       history_values,
+ 500 |       unit_test$total_cases[i]
+ 501 |     )
+ 502 |   }
+ 503 |   
+ 504 |   # Store unit results
+ 505 |   unit_results <- data.frame(
+ 506 |     unit = current_unit,
+ 507 |     date = unit_test$date,
+ 508 |     actual = unit_test$total_cases,
+ 509 |     predicted = unit_predictions
+ 510 |   )
+ 511 |   
+ 512 |   sarima_test_results <- rbind(
+ 513 |     sarima_test_results,
+ 514 |     unit_results
+ 515 |   )
+ 516 | }
+ 517 | 
+ 518 | # 6. Verify dimensions
+ 519 | dim(sarima_test_results)
+ 520 | 
+ 521 | # 7. Check missing predictions
+ 522 | sum(is.na(sarima_test_results$predicted))
+ 523 | 
+ 524 | # 8. Check unit coverage
+ 525 | length(unique(sarima_test_results$unit))
+ 526 | 
+ 527 | 
+ 528 | 
+ 529 | # =========================================
+ 530 | # PART 5 - STEP 10.9.1
+ 531 | # FINAL SARIMA TEST EVALUATION
+ 532 | # =========================================
+ 533 | 
+ 534 | # 1. Calculate SARIMA prediction errors
+ 535 | sarima_test_errors <- (
+ 536 |   sarima_test_results$actual -
+ 537 |     sarima_test_results$predicted
+ 538 | )
+ 539 | 
+ 540 | # 2. Calculate MAE
+ 541 | sarima_test_mae <- mean(
+ 542 |   abs(sarima_test_errors)
+ 543 | )
+ 544 | 
+ 545 | # 3. Calculate RMSE
+ 546 | sarima_test_rmse <- sqrt(
+ 547 |   mean(sarima_test_errors^2)
+ 548 | )
+ 549 | 
+ 550 | # 4. Print results
+ 551 | cat(
+ 552 |   "SARIMA Test MAE:",
+ 553 |   round(sarima_test_mae, 2), "\n"
+ 554 | )
+ 555 | 
+ 556 | cat(
+ 557 |   "SARIMA Test RMSE:",
+ 558 |   round(sarima_test_rmse, 2), "\n"
+ 559 | )
+ 560 | 
+ 561 | 
+ 562 | # =========================================
+ 563 | # PART 5 - STEP 10.9.2
+ 564 | # VERIFY MODEL PREDICTION ALIGNMENT
+ 565 | # =========================================
+ 566 | 
+ 567 | # 1. Check duplicate unit-date records
+ 568 | sum(duplicated(
+ 569 |   sarima_test_results[, c("unit", "date")]
+ 570 | ))
+ 571 | 
+ 572 | # 2. Check duplicate records in ML predictions
+ 573 | sum(duplicated(
+ 574 |   final_predictions[, c("unit", "date")]
+ 575 | ))
+ 576 | 
+ 577 | # 3. Match SARIMA predictions to ML records
+ 578 | match_index <- match(
+ 579 |   paste(final_predictions$unit,
+ 580 |         final_predictions$date),
+ 581 |   paste(sarima_test_results$unit,
+ 582 |         sarima_test_results$date)
+ 583 | )
+ 584 | 
+ 585 | # 4. Check unmatched records
+ 586 | sum(is.na(match_index))
+ 587 | 
+ 588 | # 5. Check actual values match
+ 589 | all(
+ 590 |   final_predictions$actual ==
+ 591 |     sarima_test_results$actual[match_index]
+ 592 | )
+ 593 | 
+ 594 | 
+ 595 | # =========================================
+ 596 | # PART 5 - STEP 10.9.3
+ 597 | # FINAL FOUR-MODEL TEST COMPARISON
+ 598 | # =========================================
+ 599 | 
+ 600 | # 1. Combine final test metrics
+ 601 | final_model_comparison <- data.frame(
+ 602 |   Model = c(
+ 603 |     "Seasonal Naive",
+ 604 |     "Random Forest",
+ 605 |     "XGBoost",
+ 606 |     "SARIMA"
+ 607 |   ),
+ 608 |   
+ 609 |   MAE = c(
+ 610 |     naive_test_mae,
+ 611 |     rf_test_mae,
+ 612 |     xgb_test_mae,
+ 613 |     sarima_test_mae
+ 614 |   ),
+ 615 |   
+ 616 |   RMSE = c(
+ 617 |     naive_test_rmse,
+ 618 |     rf_test_rmse,
+ 619 |     xgb_test_rmse,
+ 620 |     sarima_test_rmse
+ 621 |   )
+ 622 | )
+ 623 | 
+ 624 | # 2. Sort by lowest MAE
+ 625 | final_model_comparison <-
+ 626 |   final_model_comparison[
+ 627 |     order(final_model_comparison$MAE),
+ 628 |   ]
+ 629 | 
+ 630 | # 3. Display final results
+ 631 | print(final_model_comparison)
+ 632 | 
+ 633 | 
+ 634 | # =========================================
+ 635 | # PART 5 - STEP 11.1
+ 636 | # SAVE FINAL MODEL COMPARISON
+ 637 | # =========================================
+ 638 | 
+ 639 | # 1. Create results folder
+ 640 | dir.create(
+ 641 |   "results",
+ 642 |   showWarnings = FALSE
+ 643 | )
+ 644 | 
+ 645 | # 2. Save final comparison
+ 646 | write.csv(
+ 647 |   final_model_comparison,
+ 648 |   "results/final_test_model_comparison.csv",
+ 649 |   row.names = FALSE
+ 650 | )
+ 651 | 
+ 652 | # 3. Verify saved file
+ 653 | file.exists(
+ 654 |   "results/final_test_model_comparison.csv"
+ 655 | )
+ 656 | 
+ 657 | # 4. Display final comparison
+ 658 | print(final_model_comparison)
+ 659 | 
+ 660 | 

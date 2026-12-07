@@ -1,0 +1,3 @@
+"File","Path","Size_Bytes","Modified_Time","MD5","Object_Class","Rows","Columns"
+"rf_best_params.rds","E:/Ten Semester/IDS/Bangladesh_Crime_Research_Working/results/rf_best_params.rds",170,"2026-12-01 13:01:19.995169","d6dea41380e4dfbb9f6aed7053634410","data.frame",1,4
+"xgb_best_params.rds","E:/Ten Semester/IDS/Bangladesh_Crime_Research_Working/results/xgb_best_params.rds",188,"2026-12-01 13:19:15.703362","a5aca64ab40247015a81c4892c23cc1b","data.frame",1,5

@@ -1,0 +1,13 @@
+UNIT-CLUSTERED EXPLORATORY FRIEDMAN TEST
+Block = police unit.
+Outcome = each unit's mean absolute error aggregated across
+the five forecast origins and three forecast horizons.
+The 17 units may still have spatial or operational dependence.
+
+
+	Friedman rank sum test
+
+data:  friedman_matrix
+Friedman chi-squared = 33.141, df = 3,
+p-value = 3.007e-07
+

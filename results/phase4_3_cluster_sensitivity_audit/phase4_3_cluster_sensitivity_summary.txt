@@ -1,0 +1,99 @@
+PHASE 4.3 — UNIT-CLUSTERED STATISTICAL SENSITIVITY AUDIT
+
+Prediction rows: 1020
+Forecast origins: 5
+Police units: 17
+Models: 4
+Bootstrap repetitions: 20000
+
+OVERALL DESCRIPTIVE METRICS:
+          Model   N      MAE     RMSE     WAPE
+  Random_Forest 255 121.5944 229.2251 14.41247
+         SARIMA 255 123.1977 234.6484 14.60252
+        XGBoost 255 131.5434 230.4736 15.59172
+ Seasonal_Naive 255 172.5176 323.7491 20.44837
+ Signed_Bias_Percent
+            4.287512
+            5.777765
+            3.536372
+            5.412365
+
+UNIT-CLUSTERED FRIEDMAN TEST:
+
+	Friedman rank sum test
+
+data:  friedman_matrix
+Friedman chi-squared = 33.141, df = 3,
+p-value = 3.007e-07
+
+
+UNIT-CLUSTERED PAIRWISE WILCOXON TESTS:
+       Model_1        Model_2 N_Units
+        SARIMA  Random_Forest      17
+        SARIMA        XGBoost      17
+        SARIMA Seasonal_Naive      17
+ Random_Forest        XGBoost      17
+ Random_Forest Seasonal_Naive      17
+       XGBoost Seasonal_Naive      17
+ Mean_MAE_Difference_Model1_Minus_Model2
+                                1.603375
+                               -8.345654
+                              -49.319919
+                               -9.949030
+                              -50.923294
+                              -40.974265
+ Median_MAE_Difference_Model1_Minus_Model2
+                                 -1.024478
+                                -14.642328
+                                -25.193410
+                                 -8.473732
+                                -17.896917
+                                -15.476394
+      P_Value P_Value_Holm
+ 0.5382936359   0.53829364
+ 0.0417967093   0.08359342
+ 0.0003210484   0.00192629
+ 0.0052230038   0.02089202
+ 0.0003210484   0.00192629
+ 0.0092251461   0.02767544
+
+UNIT-CLUSTER BOOTSTRAP CONFIDENCE INTERVALS:
+       Model_1        Model_2 N_Units
+        SARIMA  Random_Forest      17
+        SARIMA        XGBoost      17
+        SARIMA Seasonal_Naive      17
+ Random_Forest        XGBoost      17
+ Random_Forest Seasonal_Naive      17
+       XGBoost Seasonal_Naive      17
+ Mean_Difference CI_95_Lower CI_95_Upper
+        1.603375   -7.099223   13.297932
+       -8.345654  -18.818800    4.055932
+      -49.319919  -81.963848  -24.081072
+       -9.949030  -15.744181   -4.532938
+      -50.923294  -82.459547  -23.653995
+      -40.974265  -70.091260  -15.894843
+ Bootstrap_Repetitions
+                 20000
+                 20000
+                 20000
+                 20000
+                 20000
+                 20000
+
+HORIZON-SPECIFIC UNIT-CLUSTERED FRIEDMAN TESTS:
+ Horizon N_Units Friedman_Chi_Squared
+       1      17             17.96471
+       2      17             25.80000
+       3      17              7.80000
+ Degrees_of_Freedom      P_Value
+                  3 4.472836e-04
+                  3 1.050266e-05
+                  3 5.033110e-02
+
+INTERPRETATION LIMITATION:
+These analyses are exploratory sensitivity analyses. Only 17 police-unit clusters are available, and units may have spatial or operational dependence. Do not interpret the p-values as definitive evidence of universal model superiority.
+
+No model was trained.
+No original dataset, script, or model parameter file was modified.
+
+Output directory: E:/Ten Semester/IDS/Bangladesh_Crime_Research_Working/results/phase4_3_cluster_sensitivity_audit

@@ -1,0 +1,69 @@
+"Unit","Model","Abs_Error"
+"Barishal Range","Random_Forest",88.9181343915344
+"BMP","Random_Forest",18.7075158201057
+"Chittagong Range","Random_Forest",307.443327619049
+"CMP","Random_Forest",67.1697496296296
+"Dhaka Range","Random_Forest",342.470891851853
+"DMP","Random_Forest",359.165178148147
+"GMP","Random_Forest",50.0247795238095
+"Khulna Range","Random_Forest",157.945707248677
+"KMP","Random_Forest",29.9780809523808
+"Mymensingh Range","Random_Forest",107.033804920635
+"Railway Range","Random_Forest",16.695431957672
+"Rajshahi Range","Random_Forest",226.833017195767
+"Rangpur Range","Random_Forest",139.513010740743
+"RMP","Random_Forest",40.7629158201058
+"RPMP","Random_Forest",16.4774312698412
+"SMP","Random_Forest",15.0398871428571
+"Sylhet Range","Random_Forest",82.9251304761904
+"Barishal Range","SARIMA",83.3665387933501
+"BMP","SARIMA",16.2549285770881
+"Chittagong Range","SARIMA",287.658153415679
+"CMP","SARIMA",50.9276440604953
+"Dhaka Range","SARIMA",344.987396812199
+"DMP","SARIMA",336.977512860856
+"GMP","SARIMA",40.597207297094
+"Khulna Range","SARIMA",181.311481301997
+"KMP","SARIMA",32.0732566281943
+"Mymensingh Range","SARIMA",113.820874268011
+"Railway Range","SARIMA",15.6709542049517
+"Rajshahi Range","SARIMA",306.272919187375
+"Rangpur Range","SARIMA",131.913556028171
+"RMP","SARIMA",42.9712962874454
+"RPMP","SARIMA",16.8991987966237
+"SMP","SARIMA",16.3031617117706
+"Sylhet Range","SARIMA",76.3552972443497
+"Barishal Range","Seasonal_Naive",90.0666666666667
+"BMP","Seasonal_Naive",28.8
+"Chittagong Range","Seasonal_Naive",380.8
+"CMP","Seasonal_Naive",85.0666666666667
+"Dhaka Range","Seasonal_Naive",500.466666666667
+"DMP","Seasonal_Naive",569.466666666667
+"GMP","Seasonal_Naive",54.8666666666667
+"Khulna Range","Seasonal_Naive",220.533333333333
+"KMP","Seasonal_Naive",57.2666666666667
+"Mymensingh Range","Seasonal_Naive",164.733333333333
+"Railway Range","Seasonal_Naive",19.4666666666667
+"Rajshahi Range","Seasonal_Naive",387.6
+"Rangpur Range","Seasonal_Naive",181.2
+"RMP","Seasonal_Naive",46.6666666666667
+"RPMP","Seasonal_Naive",27.6
+"SMP","Seasonal_Naive",19.6666666666667
+"Sylhet Range","Seasonal_Naive",98.5333333333333
+"Barishal Range","XGBoost",100.179833984375
+"BMP","XGBoost",30.8972564697265
+"Chittagong Range","XGBoost",310.116341145835
+"CMP","XGBoost",69.590273030599
+"Dhaka Range","XGBoost",379.370833333334
+"DMP","XGBoost",382.803222656251
+"GMP","XGBoost",40.0591756184896
+"Khulna Range","XGBoost",149.602408854168
+"KMP","XGBoost",33.8643636067708
+"Mymensingh Range","XGBoost",115.943587239583
+"Railway Range","XGBoost",37.7486170450846
+"Rajshahi Range","XGBoost",244.3845703125
+"Rangpur Range","XGBoost",147.986743164063
+"RMP","XGBoost",43.0747039794923
+"RPMP","XGBoost",42.3357381184896
+"SMP","XGBoost",17.4451985677082
+"Sylhet Range","XGBoost",90.8346313476563

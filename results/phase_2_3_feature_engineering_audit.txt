@@ -1,0 +1,684 @@
+
+========================================
+FILE: 01_data_understanding.R
+========================================
+ 133 | # CHRONOLOGICAL SORTING
+ 134 | # =====================================
+ 135 | 
+ 136 | # 1. Sort dataset by date and police unit
+ 137 | crime <- crime[
+ 138 |   order(crime$date, crime$unit),
+ 139 | ]
+ 140 | 
+ 141 | # 2. View first 10 rows
+ 142 | head(
+ 143 |   crime[, c("date", "unit", "total_cases")],
+
+========================================
+FILE: 02_exploratory_data_analysis.R
+========================================
+ 151 |   FUN = sum
+ 152 | )
+ 153 | 
+ 154 | # 2. Sort by date
+ 155 | monthly_crime <- monthly_crime[
+ 156 |   order(monthly_crime$date),
+ 157 | ]
+ 158 | 
+ 159 | # 3. View first 10 months
+ 160 | head(monthly_crime, 10)
+ 161 | 
+ 426 | # 2. Rename column
+ 427 | names(unit_crime)[2] <- "average_cases"
+ 428 | 
+ 429 | # 3. Sort highest to lowest
+ 430 | unit_crime <- unit_crime[
+ 431 |   order(-unit_crime$average_cases),
+ 432 | ]
+ 433 | 
+ 434 | # 4. View results
+ 435 | print(unit_crime)
+ 436 | 
+ 447 | 
+ 448 | # 1. Order police units by average cases
+ 449 | unit_crime$unit <- factor(
+ 450 |   unit_crime$unit,
+ 451 |   levels = unit_crime$unit[
+ 452 |     order(unit_crime$average_cases)
+ 453 |   ]
+ 454 | )
+ 455 | 
+ 456 | # 2. Create horizontal bar chart
+ 457 | p4 <- ggplot(
+ 544 |   total_cases = as.numeric(category_totals)
+ 545 | )
+ 546 | 
+ 547 | # 4. Sort categories from highest to lowest
+ 548 | category_summary <- category_summary[
+ 549 |   order(-category_summary$total_cases),
+ 550 | ]
+ 551 | 
+ 552 | # 5. Calculate percentage contribution
+ 553 | category_summary$percentage <- round(
+ 554 |   category_summary$total_cases /
+ 584 | 
+ 585 | # 2. Sort categories for horizontal graph
+ 586 | category_summary$category_label <- factor(
+ 587 |   category_summary$category_label,
+ 588 |   levels = category_summary$category_label[
+ 589 |     order(category_summary$total_cases)
+ 590 |   ]
+ 591 | )
+ 592 | 
+ 593 | # 3. Create horizontal bar chart
+ 594 | p5 <- ggplot(
+
+========================================
+FILE: 03_feature_engineering.R
+========================================
+  10 | # 2. Convert date column
+  11 | crime_ml$date <- as.Date(crime_ml$date)
+  12 | 
+  13 | # 3. Sort records by unit and date
+  14 | crime_ml <- crime_ml[
+  15 |   order(crime_ml$unit, crime_ml$date),
+  16 | ]
+  17 | 
+  18 | # =========================================
+  19 | # VERIFY INPUT DATASET
+  20 | # =========================================
+  68 | # 1. Load dplyr
+  69 | library(dplyr)
+  70 | 
+  71 | # 2. Create lag features for each police unit
+  72 | crime_ml <- crime_ml %>%
+  73 |   group_by(unit) %>%
+  74 |   arrange(date, .by_group = TRUE) %>%
+  75 |   mutate(
+  76 |     lag_1 = lag(total_cases, 1),
+  77 |     lag_3 = lag(total_cases, 3),
+  78 |     lag_12 = lag(total_cases, 12)
+  79 |   ) %>%
+  80 |   ungroup()
+  81 | 
+  82 | # 3. Check first 15 rows for Barishal Range
+  83 | crime_ml %>%
+ 115 | # 2. Load slider package
+ 116 | library(slider)
+ 117 | 
+ 118 | # 3. Create rolling averages per police unit
+ 119 | crime_ml <- crime_ml %>%
+ 120 |   group_by(unit) %>%
+ 121 |   arrange(date, .by_group = TRUE) %>%
+ 122 |   mutate(
+ 123 |     rolling_mean_3 = slide_dbl(
+ 124 |       lag_1,
+ 125 |       mean,
+ 126 |       .before = 2,
+ 127 |       .complete = TRUE
+ 128 |     ),
+ 129 |     
+ 130 |     rolling_mean_6 = slide_dbl(
+ 131 |       lag_1,
+ 132 |       mean,
+ 133 |       .before = 5,
+ 134 |       .complete = TRUE
+ 135 |     )
+
+========================================
+FILE: 04_train_test_split.R
+========================================
+  10 | # 2. Convert date column
+  11 | ml_data$date <- as.Date(ml_data$date)
+  12 | 
+  13 | # 3. Sort chronologically
+  14 | ml_data <- ml_data[
+  15 |   order(ml_data$date, ml_data$unit),
+  16 | ]
+  17 | 
+  18 | # 4. Create training dataset
+  19 | train_data <- subset(
+  20 |   ml_data,
+
+========================================
+FILE: 05_random_forest.R
+========================================
+ 244 |   )
+ 245 | }
+ 246 | 
+ 247 | # 4. Sort results by lowest MAE
+ 248 | tuning_results <- tuning_results[
+ 249 |   order(tuning_results$MAE),
+ 250 | ]
+ 251 | 
+ 252 | # 5. View results
+ 253 | print(tuning_results)
+ 254 | 
+
+========================================
+FILE: 06_xgboost.R
+========================================
+ 318 |   )
+ 319 | }
+ 320 | 
+ 321 | # Sort by lowest MAE
+ 322 | xgb_tuning_results <- xgb_tuning_results[
+ 323 |   order(xgb_tuning_results$MAE),
+ 324 | ]
+ 325 | 
+ 326 | # Display all tuning results
+ 327 | print(xgb_tuning_results)
+ 328 | 
+
+========================================
+FILE: 07_sarima.R
+========================================
+  17 | # 2. Convert date column
+  18 | crime_data$date <- as.Date(crime_data$date)
+  19 | 
+  20 | # 3. Sort data
+  21 | crime_data <- crime_data[
+  22 |   order(crime_data$unit, crime_data$date),
+  23 | ]
+  24 | 
+  25 | # 4. Check dataset size
+  26 | dim(crime_data)
+  27 | 
+  90 | 
+  91 | # 2. Display selected model
+  92 | summary(barishal_model)
+  93 | 
+  94 | # 3. Display ARIMA order
+  95 | arimaorder(barishal_model)
+  96 | 
+  97 | 
+  98 | # =========================================
+  99 | # PART 5 - STEP 7.3
+ 100 | # ROLLING ONE-STEP-AHEAD SARIMA
+ 217 |     crime_data,
+ 218 |     unit == current_unit
+ 219 |   )
+ 220 |   
+ 221 |   unit_data <- unit_data[
+ 222 |     order(unit_data$date),
+ 223 |   ]
+ 224 |   
+ 225 |   # Training data: 2019-2023
+ 226 |   unit_train <- subset(
+ 227 |     unit_data,
+ 568 |   all(is.finite(model_comparison$RMSE))
+ 569 | )
+ 570 | 
+ 571 | # 9. Sort by lowest MAE
+ 572 | model_comparison <- model_comparison[
+ 573 |   order(model_comparison$MAE),
+ 574 | ]
+ 575 | 
+ 576 | # 10. Display results
+ 577 | print(model_comparison)
+ 578 | 
+ 587 | 
+ 588 | library(dplyr)
+ 589 | 
+ 590 | # 1. Calculate performance for each unit
+ 591 | sarima_unit_performance <- all_sarima_results %>%
+ 592 |   group_by(unit) %>%
+ 593 |   summarise(
+ 594 |     n_forecasts = n(),
+ 595 |     MAE = mean(abs(actual - predicted)),
+ 596 |     RMSE = sqrt(mean((actual - predicted)^2)),
+ 597 |     .groups = "drop"
+ 598 |   ) %>%
+ 599 |   arrange(desc(MAE))
+ 600 | 
+ 601 | # 2. Print results
+ 602 | print(sarima_unit_performance, n = 17)
+ 603 | 
+ 604 | # 3. Check number of units
+
+========================================
+FILE: 08_model_comparison.R
+========================================
+  30 | 
+  31 | # 2. Order models by MAE
+  32 | comparison_data$Model <- factor(
+  33 |   comparison_data$Model,
+  34 |   levels = comparison_data$Model[
+  35 |     order(comparison_data$MAE, decreasing = TRUE)
+  36 |   ]
+  37 | )
+  38 | 
+  39 | # 3. Create MAE comparison graph
+  40 | p_mae <- ggplot(
+
+========================================
+FILE: 09_time_series_cross_validation.R
+========================================
+  10 | # 2. Convert date
+  11 | cv_data$date <- as.Date(cv_data$date)
+  12 | 
+  13 | # 3. Sort chronologically
+  14 | cv_data <- cv_data[
+  15 |   order(cv_data$date, cv_data$unit),
+  16 | ]
+  17 | 
+  18 | # 4. Define cross-validation folds
+  19 | cv_folds <- data.frame(
+  20 |   fold = 1:3,
+
+========================================
+FILE: 10_final_model_evaluation.R
+========================================
+  13 | # 2. Convert date
+  14 | final_data$date <- as.Date(final_data$date)
+  15 | 
+  16 | # 3. Sort chronologically
+  17 | final_data <- final_data[
+  18 |   order(final_data$date, final_data$unit),
+  19 | ]
+  20 | 
+  21 | # 4. Final training data: 2020-2024
+  22 | final_train <- subset(
+  23 |   final_data,
+ 413 | 
+ 414 | sarima_data$date <- as.Date(sarima_data$date)
+ 415 | 
+ 416 | # 2. Sort police units and dates
+ 417 | sarima_data <- sarima_data[
+ 418 |   order(sarima_data$unit, sarima_data$date),
+ 419 | ]
+ 420 | 
+ 421 | # 3. Get all police units
+ 422 | sarima_units <- sort(unique(sarima_data$unit))
+ 423 | 
+ 622 | )
+ 623 | 
+ 624 | # 2. Sort by lowest MAE
+ 625 | final_model_comparison <-
+ 626 |   final_model_comparison[
+ 627 |     order(final_model_comparison$MAE),
+ 628 |   ]
+ 629 | 
+ 630 | # 3. Display final results
+ 631 | print(final_model_comparison)
+ 632 | 
+
+========================================
+FILE: 11_final_results_analysis.R
+========================================
+ 101 |     values_to = "Predicted"
+ 102 |   )
+ 103 | 
+ 104 | # 2. Calculate prediction errors
+ 105 | unit_predictions_long <- unit_predictions_long %>%
+ 106 |   mutate(
+ 107 |     Error = actual - Predicted,
+ 108 |     Absolute_Error = abs(Error),
+ 109 |     Squared_Error = Error^2
+ 110 |   )
+ 111 | 
+ 112 | # 3. Calculate performance for every unit and model
+ 113 | unit_model_performance <- unit_predictions_long %>%
+ 114 |   group_by(unit, Model) %>%
+ 115 |   summarise(
+ 116 |     n_forecasts = n(),
+ 117 |     MAE = mean(Absolute_Error),
+ 118 |     RMSE = sqrt(mean(Squared_Error)),
+ 119 |     .groups = "drop"
+ 140 | 
+ 141 | library(dplyr)
+ 142 | 
+ 143 | # 1. Select lowest-MAE model per police unit
+ 144 | best_model_by_unit <- unit_model_performance %>%
+ 145 |   group_by(unit) %>%
+ 146 |   slice_min(
+ 147 |     order_by = MAE,
+ 148 |     n = 1,
+ 149 |     with_ties = FALSE
+ 150 |   ) %>%
+ 151 |   ungroup() %>%
+ 152 |   arrange(unit)
+ 153 | 
+ 154 | # 2. Display all 17 police units
+ 155 | print(best_model_by_unit, n = 17)
+ 156 | 
+ 157 | # 3. Count best-model occurrences
+ 158 | best_model_counts <- best_model_by_unit %>%
+ 159 |   count(Model, name = "Units_Won") %>%
+ 160 |   arrange(desc(Units_Won))
+ 161 | 
+ 162 | print(best_model_counts)
+ 163 | 
+ 164 | # 4. Verify total units
+ 165 | nrow(best_model_by_unit)
+ 176 | library(ggplot2)
+ 177 | library(dplyr)
+ 178 | 
+ 179 | # 1. Prepare plotting data
+ 180 | plot_data <- unit_model_performance %>%
+ 181 |   mutate(
+ 182 |     Model = recode(
+ 183 |       Model,
+ 184 |       "Random_Forest" = "Random Forest",
+ 185 |       "Seasonal_Naive" = "Seasonal Naive"
+ 186 |     )
+ 187 |   )
+ 188 | 
+ 189 | # 2. Arrange police units by average MAE
+ 190 | unit_order <- plot_data %>%
+ 191 |   group_by(unit) %>%
+ 192 |   summarise(
+ 193 |     Average_MAE = mean(MAE),
+ 194 |     .groups = "drop"
+ 195 |   ) %>%
+ 196 |   arrange(Average_MAE) %>%
+ 197 |   pull(unit)
+ 198 | 
+ 199 | plot_data$unit <- factor(
+ 200 |   plot_data$unit,
+ 201 |   levels = unit_order
+ 264 | 
+ 265 | library(dplyr)
+ 266 | 
+ 267 | # 1. Calculate overall WAPE for each model
+ 268 | overall_wape <- unit_predictions_long %>%
+ 269 |   group_by(Model) %>%
+ 270 |   summarise(
+ 271 |     Total_Absolute_Error = sum(Absolute_Error),
+ 272 |     Total_Actual = sum(abs(actual)),
+ 273 |     WAPE = (
+ 274 |       Total_Absolute_Error / Total_Actual
+ 275 |     ) * 100,
+ 276 |     .groups = "drop"
+ 277 |   ) %>%
+ 278 |   arrange(WAPE)
+ 279 | 
+ 280 | # 2. Display WAPE results
+ 281 | print(overall_wape)
+ 282 | 
+ 283 | # 3. Check number of models
+ 295 | 
+ 296 | library(dplyr)
+ 297 | 
+ 298 | # 1. Calculate WAPE for each unit and model
+ 299 | unit_wape <- unit_predictions_long %>%
+ 300 |   group_by(unit, Model) %>%
+ 301 |   summarise(
+ 302 |     Total_Actual = sum(abs(actual)),
+ 303 |     Total_Absolute_Error = sum(Absolute_Error),
+ 304 |     WAPE = 100 * Total_Absolute_Error / Total_Actual,
+ 305 |     .groups = "drop"
+ 314 | # 4. Check missing values
+ 315 | sum(is.na(unit_wape))
+ 316 | 
+ 317 | # 5. Identify lowest-WAPE model for each unit
+ 318 | best_wape_by_unit <- unit_wape %>%
+ 319 |   group_by(unit) %>%
+ 320 |   slice_min(
+ 321 |     WAPE,
+ 322 |     n = 1,
+ 323 |     with_ties = FALSE
+ 324 |   ) %>%
+ 325 |   ungroup() %>%
+ 326 |   arrange(unit)
+ 327 | 
+ 328 | # 6. Display results
+ 329 | print(best_wape_by_unit, n = 17)
+ 330 | 
+
+========================================
+FILE: 12_explainable_ai.R
+========================================
+  15 |   Importance = as.numeric(rf_importance)
+  16 | )
+  17 | 
+  18 | # 3. Sort by importance
+  19 | rf_importance_df <- rf_importance_df[
+  20 |   order(
+  21 |     rf_importance_df$Importance,
+  22 |     decreasing = TRUE
+  23 |   ),
+  24 | ]
+  25 | 
+ 167 |   Mean_Abs_SHAP = as.numeric(shap_importance)
+ 168 | )
+ 169 | 
+ 170 | # 4. Sort from highest to lowest
+ 171 | shap_importance_df <- shap_importance_df[
+ 172 |   order(
+ 173 |     shap_importance_df$Mean_Abs_SHAP,
+ 174 |     decreasing = TRUE
+ 175 |   ),
+ 176 | ]
+ 177 | 
+ 305 |   )
+ 306 | )
+ 307 | 
+ 308 | # 5. Sort from highest to lowest
+ 309 | original_shap_importance <- original_shap_importance[
+ 310 |   order(
+ 311 |     original_shap_importance$Mean_Abs_SHAP,
+ 312 |     decreasing = TRUE
+ 313 |   ),
+ 314 | ]
+ 315 | 
+ 497 |   )
+ 498 | )
+ 499 | 
+ 500 | # 4. Sort by absolute contribution
+ 501 | local_shap_df <- local_shap_df %>%
+ 502 |   arrange(desc(abs(SHAP_Value)))
+ 503 | 
+ 504 | # 5. Extract base value
+ 505 | base_value <- as.numeric(
+ 506 |   local_shap[1, "(Intercept)"]
+ 507 | )
+ 543 | library(ggplot2)
+ 544 | library(dplyr)
+ 545 | 
+ 546 | # 1. Arrange contributions from largest to smallest
+ 547 | waterfall_data <- local_shap_df %>%
+ 548 |   arrange(desc(abs(SHAP_Value)))
+ 549 | 
+ 550 | # 2. Calculate cumulative positions
+ 551 | waterfall_data$start <- base_value +
+ 552 |   c(0, head(cumsum(waterfall_data$SHAP_Value), -1))
+ 553 | 
+ 654 | library(ggplot2)
+ 655 | library(dplyr)
+ 656 | 
+ 657 | # 1. Create dependence dataset for lag_1
+ 658 | lag1_dependence <- data.frame(
+ 659 |   lag_1 = final_x_train[, "lag_1"],
+ 660 |   shap_lag_1 = shap_values[, "lag_1"],
+ 661 |   rolling_mean_6 = final_x_train[, "rolling_mean_6"]
+ 662 | )
+ 663 | 
+ 664 | # 2. Check dimensions
+ 665 | dim(lag1_dependence)
+ 666 | 
+
+========================================
+FILE: 13_research_results.R
+========================================
+   6 | 
+   7 | library(dplyr)
+   8 | 
+   9 | # 1. Prepare model names
+  10 | master_results <- final_model_comparison %>%
+  11 |   mutate(
+  12 |     Model_Key = case_when(
+  13 |       Model == "Random Forest" ~ "Random_Forest",
+  14 |       Model == "XGBoost" ~ "XGBoost",
+  15 |       Model == "SARIMA" ~ "SARIMA",
+  16 |       Model == "Seasonal Naive" ~ "Seasonal_Naive"
+  27 |   )
+  28 | 
+  29 | # 3. Select and arrange columns
+  30 | master_results <- master_results %>%
+  31 |   select(Model, MAE, RMSE, WAPE) %>%
+  32 |   arrange(MAE)
+  33 | 
+  34 | # 4. Display final research table
+  35 | print(master_results)
+  36 | 
+  37 | # 5. Verify dimensions and missing values
+  90 |   "crime_data_cleaned.csv"
+  91 | )
+  92 | 
+  93 | # 2. Recalculate yearly statistics
+  94 | yearly_verify <- eda_verify %>%
+  95 |   group_by(year) %>%
+  96 |   summarise(
+  97 |     Total_Cases = sum(total_cases),
+  98 |     Available_Months = n_distinct(month_number),
+  99 |     Monthly_Average = Total_Cases / Available_Months,
+ 100 |     .groups = "drop"
+
+========================================
+FILE: run_all.R
+========================================
+1112 |     'library(ranger)',
+1113 |     'data <- read.csv("crime_ml_features.csv")',
+1114 |     'data$date <- as.Date(data$date)',
+1115 |     
+1116 |     '# Sort by date, then police unit',
+1117 |     'data <- data[order(data$date, data$unit), ]',
+1118 |     
+1119 |     'train <- subset(data, date <= as.Date("2024-12-01"))',
+1120 |     
+1121 |     'features <- c("unit", "year", "month_number",',
+1122 |     '              "lag_1", "lag_3", "lag_12",',
+1544 |     'library(xgboost)',
+1545 |     
+1546 |     '# Load and sort original feature dataset',
+1547 |     'data <- read.csv("crime_ml_features.csv")',
+1548 |     'data$date <- as.Date(data$date)',
+1549 |     'data <- data[order(data$date, data$unit), ]',
+1550 |     
+1551 |     '# Final training period',
+1552 |     'train <- subset(data, date <= as.Date("2024-12-01"))',
+1553 |     
+1554 |     '# Original predictor order',
+1728 |     'library(xgboost)',
+1729 |     
+1730 |     '# Load and sort data',
+1731 |     'data <- read.csv("crime_ml_features.csv")',
+1732 |     'data$date <- as.Date(data$date)',
+1733 |     'data <- data[order(data$date, data$unit), ]',
+1734 |     
+1735 |     '# Training period',
+1736 |     'train <- subset(data, date <= as.Date("2024-12-01"))',
+1737 |     
+1738 |     '# Feature selection',
+1864 |     
+1865 |     'library(xgboost)',
+1866 |     
+1867 |     'data <- read.csv("crime_ml_features.csv")',
+1868 |     'data$date <- as.Date(data$date)',
+1869 |     'data <- data[order(data$date, data$unit), ]',
+1870 |     
+1871 |     'train <- subset(data, date <= as.Date("2024-12-01"))',
+1872 |     
+1873 |     'features <- c(',
+1874 |     '  "unit", "year", "month_number",',
+2000 |   
+2001 |   'library(xgboost)',
+2002 |   
+2003 |   'data <- read.csv("crime_ml_features.csv")',
+2004 |   'data$date <- as.Date(data$date)',
+2005 |   'data <- data[order(data$date, data$unit), ]',
+2006 |   
+2007 |   'train <- subset(data, date <= as.Date("2024-12-01"))',
+2008 |   
+2009 |   'features <- c(',
+2010 |   '  "unit", "year", "month_number",',
+2194 |     'library(xgboost)',
+2195 |     
+2196 |     '# Load and chronologically sort data',
+2197 |     'data <- read.csv("crime_ml_features.csv")',
+2198 |     'data$date <- as.Date(data$date)',
+2199 |     'data <- data[order(data$date, data$unit), ]',
+2200 |     
+2201 |     '# Chronological split',
+2202 |     'train <- subset(data, date <= as.Date("2024-12-01"))',
+2203 |     
+2204 |     'test <- subset(data,',
+2650 |   
+2651 |   'library(xgboost)',
+2652 |   
+2653 |   'data <- read.csv("crime_ml_features.csv")',
+2654 |   'data$date <- as.Date(data$date)',
+2655 |   'data <- data[order(data$date, data$unit), ]',
+2656 |   
+2657 |   'train <- subset(data, date <= as.Date("2024-12-01"))',
+2658 |   
+2659 |   'test <- subset(data,',
+2660 |   '  date >= as.Date("2025-01-01") &',
+2753 |   original$date <- as.Date(original$date)
+2754 |   reproduced$date <- as.Date(reproduced$date)
+2755 |   
+2756 |   # Sort by matching keys
+2757 |   original <- original[
+2758 |     order(original$date, original$unit),
+2759 |   ]
+2760 |   
+2761 |   reproduced <- reproduced[
+2762 |     order(reproduced$date, reproduced$unit),
+2763 |   ]
+2764 |   
+2765 |   rownames(original) <- NULL
+2766 |   rownames(reproduced) <- NULL
+2767 |   
+3085 |   
+3086 |   'library(ranger)',
+3087 |   
+3088 |   'data <- read.csv("crime_ml_features.csv")',
+3089 |   'data$date <- as.Date(data$date)',
+3090 |   'data <- data[order(data$date, data$unit), ]',
+3091 |   
+3092 |   'train <- subset(data, date <= as.Date("2024-12-01"))',
+3093 |   'test <- subset(data,',
+3094 |   '  date >= as.Date("2025-01-01") &',
+3095 |   '  date <= as.Date("2026-06-01"))',
+3171 |   
+3172 |   original_rf$date <- as.Date(original_rf$date)
+3173 |   reproduced_rf$date <- as.Date(reproduced_rf$date)
+3174 |   
+3175 |   original_rf <- original_rf[
+3176 |     order(original_rf$date, original_rf$unit),
+3177 |   ]
+3178 |   
+3179 |   reproduced_rf <- reproduced_rf[
+3180 |     order(reproduced_rf$date, reproduced_rf$unit),
+3181 |   ]
+3182 |   
+3183 |   rownames(original_rf) <- NULL
+3184 |   rownames(reproduced_rf) <- NULL
+3185 |   
+3379 |   '# Load cleaned monthly dataset',
+3380 |   'data <- read.csv("crime_data_cleaned.csv")',
+3381 |   'data$date <- as.Date(data$date)',
+3382 |   
+3383 |   '# Original sorting',
+3384 |   'data <- data[order(data$unit, data$date), ]',
+3385 |   
+3386 |   'units <- sort(unique(data$unit))',
+3387 |   'results <- data.frame()',
+3388 |   
+3389 |   '# Model each police unit separately',
+3559 | sarima_original$unit <- as.character(sarima_original$unit)
+3560 | sarima_new$unit <- as.character(sarima_new$unit)
+3561 | 
+3562 | # 4. Sort both by date and unit
+3563 | sarima_original <- sarima_original[
+3564 |   order(sarima_original$date, sarima_original$unit),
+3565 | ]
+3566 | 
+3567 | sarima_new <- sarima_new[
+3568 |   order(sarima_new$date, sarima_new$unit),
+3569 | ]
+3570 | 
+3571 | rownames(sarima_original) <- NULL
+3572 | rownames(sarima_new) <- NULL
+3573 | 

@@ -1,0 +1,9 @@
+"Feature","Identical","Max_Absolute_Difference","Compared_Rows"
+"year",TRUE,0,1326
+"month_number",TRUE,0,1326
+"lag_1",TRUE,0,1326
+"lag_3",TRUE,0,1326
+"lag_12",TRUE,0,1326
+"rolling_mean_3",TRUE,3.63797880709171e-12,1326
+"rolling_mean_6",TRUE,3.63797880709171e-12,1326
+"total_cases",TRUE,0,1326

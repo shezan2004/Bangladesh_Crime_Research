@@ -1,0 +1,11 @@
+Exploratory Friedman test; block = forecast origin x police unit.
+Outcome = mean absolute error across the three forecast horizons.
+Repeated police units across origins may induce dependence; interpret cautiously.
+
+
+	Friedman rank sum test
+
+data:  as.matrix(wide[, model_cols, drop = FALSE])
+Friedman chi-squared = 23.866, df = 3,
+p-value = 2.664e-05
+
