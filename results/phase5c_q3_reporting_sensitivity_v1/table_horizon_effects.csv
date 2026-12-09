@@ -1,0 +1,10 @@
+"Model","Scope","Delta_MAE","Delta_RMSE"
+"SARIMA","H1",-39.2154095317592,-54.0325129107361
+"SARIMA","H2",0,0
+"SARIMA","H3",0,0
+"Random_Forest","H1",-27.9808346218499,-36.3665992179916
+"Random_Forest","H2",0,0
+"Random_Forest","H3",0,0
+"XGBoost","H1",-28.8018459416245,-42.390619831309
+"XGBoost","H2",0,0
+"XGBoost","H3",0,0

@@ -1,0 +1,8 @@
+"Artifact","Path","MD5"
+"archived_fixed","E:/Ten Semester/IDS/Bangladesh_Crime_Research_Working/results/phase3_external_2026Q3/phase3_fixed_origin_recursive_predictions.csv","888cef4f3eea694bea4cfe6fc431441c"
+"regenerated_wide","E:/Ten Semester/IDS/Bangladesh_Crime_Research_Working/results/phase5c_q3_clean_rebuild_v3/q3_fixed_origin_regenerated_predictions_wide_NO_ACTUAL.csv","53852650987a6b59c3a48f5fa4bb32b2"
+"regenerated_long","E:/Ten Semester/IDS/Bangladesh_Crime_Research_Working/results/phase5c_q3_clean_rebuild_v3/q3_fixed_origin_regenerated_predictions_long_NO_ACTUAL.csv","77ed7a7650a2d5f6fe1e07b6e2ea360f"
+"rebuild_manifest","E:/Ten Semester/IDS/Bangladesh_Crime_Research_Working/results/phase5c_q3_clean_rebuild_v3/input_manifest_md5.csv","090f58a187de1db3830353ffc84857c5"
+"regenerated_RF_model","E:/Ten Semester/IDS/Bangladesh_Crime_Research_Working/results/phase5c_q3_clean_rebuild_v3/new_rf_fixed_model.rds","01ebefcd3fbdc026bf97c64fb780427c"
+"regenerated_XGBoost_model","E:/Ten Semester/IDS/Bangladesh_Crime_Research_Working/results/phase5c_q3_clean_rebuild_v3/new_xgb_fixed_model.rds","e2e5582fea8bf1177ec052b0e91c81c8"
+"regenerated_SARIMA_models","E:/Ten Semester/IDS/Bangladesh_Crime_Research_Working/results/phase5c_q3_clean_rebuild_v3/new_sarima_fixed_models.rds","7806edd613dab245fdfb802efab6cfa0"

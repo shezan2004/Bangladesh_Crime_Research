@@ -1,0 +1,13 @@
+"Model","Horizon","N","Identical_N","Within_1e_8_N","Above_1e_8_N","Above_0_01_N","Mean_Abs_Prediction_Difference","Median_Abs_Prediction_Difference","Max_Abs_Prediction_Difference","Max_Signed_Difference"
+"SARIMA",1,17,17,17,0,0,0,0,0,0
+"SARIMA",2,17,17,17,0,0,0,0,0,0
+"SARIMA",3,17,17,17,0,0,0,0,0,0
+"Random_Forest",1,17,17,17,0,0,0,0,0,0
+"Random_Forest",2,17,17,17,0,0,0,0,0,0
+"Random_Forest",3,17,17,17,0,0,0,0,0,0
+"XGBoost",1,17,17,17,0,0,0,0,0,0
+"XGBoost",2,17,17,17,0,0,0,0,0,0
+"XGBoost",3,17,17,17,0,0,0,0,0,0
+"Seasonal_Naive",1,17,17,17,0,0,0,0,0,0
+"Seasonal_Naive",2,17,17,17,0,0,0,0,0,0
+"Seasonal_Naive",3,17,17,17,0,0,0,0,0,0

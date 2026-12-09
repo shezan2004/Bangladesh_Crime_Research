@@ -1,0 +1,5 @@
+"Model","Horizon","N","Identical_N","Within_1e_8_N","Above_1e_8_N","Above_0_01_N","Mean_Abs_Prediction_Difference","Median_Abs_Prediction_Difference","Max_Abs_Prediction_Difference","Max_Signed_Difference"
+"SARIMA",NA,51,51,51,0,0,0,0,0,0
+"Random_Forest",NA,51,51,51,0,0,0,0,0,0
+"XGBoost",NA,51,51,51,0,0,0,0,0,0
+"Seasonal_Naive",NA,51,51,51,0,0,0,0,0,0
