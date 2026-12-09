@@ -1,0 +1,30 @@
+========================================================
+R32 — PHASE 5B CHRONOLOGICAL RECONSTRUCTION — VERSION 2 (DATE FIX)
+========================================================
+NEW EXPERIMENT; NOT ORIGINAL PHASE 5 REPRODUCTION
+INPUT: E:/Ten Semester/IDS/Bangladesh_Crime_Research_Working/results/phase4_2_historical_origin_robustness/phase4_2_historical_origin_predictions.csv
+OUTPUT: E:/Ten Semester/IDS/Bangladesh_Crime_Research_Working/results/phase5b_reconstruction_v2
+Input rows: 1020
+Origins: 2023-12-01, 2024-06-01, 2024-12-01, 2025-06-01, 2025-12-01
+Held-out origins: 2025-06-01, 2025-12-01
+Available model labels: Random_Forest, SARIMA, Seasonal_Naive, XGBoost
+Unique police units: 17
+Shrinkage k: 2
+
+TEST ORIGIN 2025-06-01 | Past completed rows: 612 | Test rows: 153
+  SARIMA | evaluated rows=51 | historical rows=153 | unit-horizon label count range=3..3
+  Random_Forest | evaluated rows=51 | historical rows=153 | unit-horizon label count range=3..3
+  XGBoost | evaluated rows=51 | historical rows=153 | unit-horizon label count range=3..3
+
+TEST ORIGIN 2025-12-01 | Past completed rows: 816 | Test rows: 153
+  SARIMA | evaluated rows=51 | historical rows=204 | unit-horizon label count range=4..4
+  Random_Forest | evaluated rows=51 | historical rows=204 | unit-horizon label count range=4..4
+  XGBoost | evaluated rows=51 | historical rows=204 | unit-horizon label count range=4..4
+
+===== DATE-KEY AND SCORE COVERAGE AUDIT =====
+Date-key validation: PASS (ISO test-origin dates)
+Expected evaluated rows: 306
+
+===== DESCRIPTIVE PAIRED RESULTS (Extended minus Baseline) =====
+NOTE: MAE/RMSE lower is better; rank correlation and capture higher is better.
+These differences are DESCRIPTIVE, not statistical-significance claims.

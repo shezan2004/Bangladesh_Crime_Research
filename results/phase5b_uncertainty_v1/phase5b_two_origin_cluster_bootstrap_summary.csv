@@ -1,0 +1,16 @@
+"Model","Pooling","Metric","Direction_Better","Point_Difference","Bootstrap_Mean","CI_Lower","CI_Upper","CI_Includes_Zero","Probability_Improvement","Bootstrap_N_Requested","Bootstrap_N_Valid","Bootstrap_N_Invalid"
+"SARIMA","Unweighted mean of two origin-specific effects","MAE_Difference","Lower",-5.39874345130987,-5.40095754805337,-9.3777433414426,-1.9796543886696,FALSE,1,5000,5000,0
+"SARIMA","Unweighted mean of two origin-specific effects","RMSE_Difference","Lower",-11.5679468818,-11.4165581300699,-17.6754359276481,-5.05489805999454,FALSE,1,5000,5000,0
+"SARIMA","Unweighted mean of two origin-specific effects","Spearman_Difference","Higher",0.0521363599571623,0.0613476894492084,0.0171731272294903,0.126340009882534,FALSE,0.9946,5000,5000,0
+"SARIMA","Unweighted mean of two origin-specific effects","Risk_Ratio_Difference","Higher",2.76641625231492,2.80849237002817,-0.0383216499834595,7.72861616778121,TRUE,0.9736,5000,5000,0
+"SARIMA","Unweighted mean of two origin-specific effects","Error_Capture_Difference","Higher",0.0287705354809158,0.0635194920539214,-0.000795623402732848,0.172990389174564,TRUE,0.9744,5000,5000,0
+"Random_Forest","Unweighted mean of two origin-specific effects","MAE_Difference","Lower",-8.38197437822035,-8.37775858242288,-13.3397405506705,-3.88836279119977,FALSE,1,5000,5000,0
+"Random_Forest","Unweighted mean of two origin-specific effects","RMSE_Difference","Lower",-7.40546581309614,-7.33822354274317,-13.4430279170481,-0.0801662941615225,FALSE,0.9772,5000,5000,0
+"Random_Forest","Unweighted mean of two origin-specific effects","Spearman_Difference","Higher",0.0294371619993786,0.037091549241712,-0.0144261298324751,0.095415289675795,TRUE,0.9312,5000,5000,0
+"Random_Forest","Unweighted mean of two origin-specific effects","Risk_Ratio_Difference","Higher",1.6069282748093,1.0751304746279,-3.75818320588199,5.28827707032731,TRUE,0.7864,5000,5000,0
+"Random_Forest","Unweighted mean of two origin-specific effects","Error_Capture_Difference","Higher",0.049205419545416,0.0298359257491584,-0.0523550223216185,0.130296875461253,TRUE,0.7354,5000,5000,0
+"XGBoost","Unweighted mean of two origin-specific effects","MAE_Difference","Lower",-7.30137106536002,-7.28007720138451,-14.0833218414121,-1.73096312757666,FALSE,0.997,5000,5000,0
+"XGBoost","Unweighted mean of two origin-specific effects","RMSE_Difference","Lower",-10.2700257083081,-10.2128958416601,-19.2686932573869,-0.485952602174322,FALSE,0.9792,5000,5000,0
+"XGBoost","Unweighted mean of two origin-specific effects","Spearman_Difference","Higher",0.0455427370060723,0.0572803890143098,-0.00239986796614056,0.133324560897453,TRUE,0.97,5000,5000,0
+"XGBoost","Unweighted mean of two origin-specific effects","Risk_Ratio_Difference","Higher",-0.981545009437532,-0.102488557988766,-6.96600509501732,4.60551984514464,TRUE,0.5376,5000,5000,0
+"XGBoost","Unweighted mean of two origin-specific effects","Error_Capture_Difference","Higher",0.0210897635880577,0.0328094469940725,-0.0332626164661378,0.138962873097838,TRUE,0.7726,5000,5000,0
