@@ -1,0 +1,13 @@
+"Fold","Model","Transform","Baseline_Clipped","Extended_Clipped"
+"Fold_1","Random_Forest","Linear",0,0
+"Fold_2","Random_Forest","Linear",0,0
+"Fold_1","SARIMA","Linear",0,0
+"Fold_2","SARIMA","Linear",0,0
+"Fold_1","XGBoost","Linear",0,5
+"Fold_2","XGBoost","Linear",0,0
+"Fold_1","Random_Forest","Log",0,0
+"Fold_2","Random_Forest","Log",0,0
+"Fold_1","SARIMA","Log",0,0
+"Fold_2","SARIMA","Log",0,0
+"Fold_1","XGBoost","Log",0,1
+"Fold_2","XGBoost","Log",0,0
